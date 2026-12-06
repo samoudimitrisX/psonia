@@ -665,6 +665,49 @@ h1 { font-size: 22px; font-weight: 700; display: flex; align-items: center; gap:
   .shopping-header { grid-template-columns: auto 1fr auto; }
   .list-name-input { font-size: 17px; }
 }
+
+/* ===== v5: list-first, add sheet, store mode ===== */
+html, body { overflow-x: hidden; }
+.manual-add input, .manual-add select { min-width: 0; width: 100%; }
+#shoppingView .manual-add { grid-template-columns: 1fr 52px 58px 84px; }
+#shoppingView .manual-add .btn { grid-column: 1 / -1; padding: 12px; font-size: 15px; }
+.fab-add { position: fixed; right: 18px; bottom: calc(20px + env(safe-area-inset-bottom)); width: 64px; height: 64px; border-radius: 50%;
+  background: var(--primary); color: #fff; font-size: 34px; line-height: 1; border: 0; box-shadow: 0 10px 26px rgba(47,111,235,.45); z-index: 120; cursor: pointer; }
+.fab-add:active { transform: scale(.94); }
+.sheet-backdrop { position: fixed; inset: 0; background: rgba(15,23,42,.45); z-index: 180; display: none; }
+.sheet-backdrop.open { display: block; }
+.sheet { position: absolute; left: 0; right: 0; bottom: 0; max-height: 90vh; overflow-y: auto; background: #fff; border-radius: 20px 20px 0 0;
+  padding: 10px 16px calc(20px + env(safe-area-inset-bottom)); box-shadow: 0 -10px 30px rgba(0,0,0,.18); max-width: 720px; margin: 0 auto; animation: sheetUp .22s ease-out; }
+@keyframes sheetUp { from { transform: translateY(40px); opacity: .4; } to { transform: none; opacity: 1; } }
+.sheet-handle { width: 44px; height: 5px; border-radius: 3px; background: #cbd5e1; margin: 2px auto 10px; }
+.sheet-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px; position: sticky; top: -10px; background: #fff; padding: 6px 0; z-index: 2; }
+.sheet-head h2 { margin: 0; }
+.sheet-done { background: var(--success); color: #fff; border: 0; border-radius: 10px; padding: 9px 18px; font-weight: 700; font-size: 15px; font-family: inherit; cursor: pointer; }
+.list-toolbar { display: flex; align-items: center; gap: 10px; margin-bottom: 12px; }
+.list-toolbar .progress-row { flex: 1; margin: 0; }
+.store-btn { border: 1px solid var(--border); background: #f8fafc; border-radius: 10px; padding: 8px 12px; font-size: 13px; font-weight: 600; font-family: inherit; cursor: pointer; white-space: nowrap; color: var(--text); }
+.store-btn.on { background: var(--success); border-color: var(--success); color: #fff; }
+.group-head { font-size: 12px; font-weight: 700; color: var(--muted); text-transform: uppercase; letter-spacing: .04em; margin: 10px 2px 2px; }
+.group-head:first-child { margin-top: 0; }
+.basket-head { display: flex; align-items: center; gap: 8px; font-size: 13px; font-weight: 700; color: var(--success); margin: 16px 2px 4px; padding-top: 12px; border-top: 1px dashed var(--border); }
+.list-item { cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.list-item.checked .qty-control, .list-item.checked .user-tag { display: none; }
+.list-item.checked { grid-template-areas: "check main remove" !important; }
+.qty-pill { font-size: 13px; font-weight: 700; color: var(--primary); background: #eef4ff; border-radius: 8px; padding: 4px 9px; white-space: nowrap; }
+.list-item .qty-pill { display: none; }
+body.store-mode .list-item { padding: 16px 14px; grid-template-columns: auto 1fr auto !important; grid-template-areas: "check main pill" !important; }
+body.store-mode .list-item .qty-control, body.store-mode .list-item .user-tag, body.store-mode .list-item .remove-btn { display: none; }
+body.store-mode .list-item .qty-pill { display: inline-block; grid-area: pill; }
+body.store-mode .list-item.checked .qty-pill { display: none; }
+body.store-mode .check-btn { width: 36px; height: 36px; border-radius: 10px; font-size: 20px; }
+body.store-mode .item-name { font-size: 18px; }
+body.store-mode .item-name .item-emoji { font-size: 22px; }
+body.store-mode .fab-add { display: none; }
+body.store-mode .group-head { font-size: 13px; }
+#shoppingView .toast, body.in-list .toast { bottom: 100px; }
+@media (max-width: 640px) {
+  .list-toolbar { flex-wrap: wrap; }
+}
 </style>
 </head>
 <body>
@@ -753,7 +796,25 @@ h1 { font-size: 22px; font-weight: 700; display: flex; align-items: center; gap:
     </div>
 
     <div class="card">
-      <h2 style="margin-bottom:12px">➕ Προσθήκη είδους</h2>
+      <div class="list-toolbar">
+        <div class="progress-row">
+          <span id="progressLabel">0/0 αγορασμένα</span>
+          <div class="big-progress-bar"><div class="fill" id="bigProgressFill" style="width:0%"></div></div>
+          <span id="progressPct" style="font-weight:600;color:var(--text)">0%</span>
+        </div>
+        <button class="store-btn" id="storeModeBtn" onclick="toggleStoreMode()">🛒 Στο μαγαζί</button>
+      </div>
+      <div class="items-list" id="itemsList"></div>
+    </div>
+
+    <div class="complete-list-action">
+      <button class="btn btn-success btn-large" onclick="openCompleteModal()">✓ Έγιναν τα ψώνια</button>
+    </div>
+    <button class="fab-add" id="fabAdd" onclick="openAddSheet()" title="Πρόσθεσε είδη">+</button>
+    <div class="sheet-backdrop" id="addSheet" onclick="if(event.target===this) closeAddSheet()">
+     <div class="sheet">
+      <div class="sheet-handle"></div>
+      <div class="sheet-head"><h2>➕ Πρόσθεσε στη λίστα</h2><button class="sheet-done" onclick="closeAddSheet()">Έτοιμο ✓</button></div>
       <div class="manual-add">
         <input type="text" id="manualName" placeholder="Είδος (π.χ. γάλα)" oninput="autoGuessEmoji()" onkeydown="if(event.key==='Enter') addManual()">
         <input type="text" id="manualEmoji" class="emoji-input" placeholder="🎯" maxlength="4">
@@ -768,19 +829,7 @@ h1 { font-size: 22px; font-weight: 700; display: flex; align-items: center; gap:
       </div>
       <div class="category-tabs" id="categoryTabs"></div>
       <div class="library-grid" id="libraryGrid"></div>
-    </div>
-
-    <div class="card">
-      <div class="progress-row">
-        <span id="progressLabel">0/0 αγορασμένα</span>
-        <div class="big-progress-bar"><div class="fill" id="bigProgressFill" style="width:0%"></div></div>
-        <span id="progressPct" style="font-weight:600;color:var(--text)">0%</span>
-      </div>
-      <div class="items-list" id="itemsList"></div>
-    </div>
-
-    <div class="complete-list-action">
-      <button class="btn btn-success btn-large" onclick="openCompleteModal()">✓ Έγιναν τα ψώνια</button>
+     </div>
     </div>
   </div>
 
@@ -1606,8 +1655,9 @@ function goHome() {
   state.activeListId = null;
   document.getElementById('homeView').style.display = '';
   document.getElementById('shoppingView').style.display = 'none';
+  closeAddSheet(); document.body.classList.remove('in-list');
   saveState();
-  renderHome();
+  renderHome(); applyStoreMode();
   window.scrollTo({top:0, behavior:'smooth'});
 }
 function openList(id) {
@@ -1617,9 +1667,11 @@ function openList(id) {
   state.view = 'shopping';
   document.getElementById('homeView').style.display = 'none';
   document.getElementById('shoppingView').style.display = '';
+  document.body.classList.add('in-list');
   saveState();
-  renderShopping();
+  renderShopping(); applyStoreMode();
   window.scrollTo({top:0, behavior:'smooth'});
+  if (!(list.items || []).length) setTimeout(openAddSheet, 150);
 }
 function currentList() {
   return state.lists.find(l => l.id === state.activeListId) || null;
@@ -1812,16 +1864,21 @@ function renderList() {
   document.getElementById('progressPct').textContent = `${pct}%`;
   document.getElementById('bigProgressFill').style.width = pct + '%';
   if (total === 0) {
-    cont.innerHTML = `<div class="empty-state"><div class="icon">🛒</div><div>Η λίστα είναι άδεια. Πρόσθεσε είδη πάνω.</div></div>`;
+    cont.innerHTML = `<div class="empty-state"><div class="icon">🛒</div><div>Η λίστα είναι άδεια.<br>Πάτα το <b>+</b> κάτω δεξιά για να προσθέσεις.</div></div>`;
     return;
   }
-  cont.innerHTML = list.items.map(item => `
-    <div class="list-item ${item.checked?'checked':''}">
-      <button class="check-btn ${item.checked?'checked':''}" onclick="toggleCheck('${item.id}')">${item.checked?'✓':''}</button>
+  const libCat = {};
+  (state.library || []).forEach(l => { libCat[l.name.toLowerCase()] = l.category || 'Άλλα'; });
+  const catOf = it => libCat[(it.name || '').toLowerCase()] || 'Άλλα';
+  const order = getAllCategories();
+  const rowHtml = item => `
+    <div class="list-item ${item.checked?'checked':''}" onclick="rowTap(event,'${item.id}')">
+      <button class="check-btn ${item.checked?'checked':''}" onclick="event.stopPropagation(); toggleCheck('${item.id}')">${item.checked?'✓':''}</button>
       <div class="item-main">
         <div class="item-name"><span class="item-emoji">${item.emoji||'📦'}</span><span class="item-text">${escapeHtml(item.name)}</span></div>
         ${item.description ? `<div class="item-description">${escapeHtml(item.description)}</div>` : ''}
       </div>
+      <span class="qty-pill">${fmtQty(item.qty)} ${escapeHtml(item.unit || 'τεμ.')}</span>
       <div class="qty-control">
         <button class="qty-btn" onclick="changeQty('${item.id}', -1)">−</button>
         <input type="number" class="qty-input" value="${item.qty}" min="0" step="any" onchange="setQty('${item.id}', this.value)">
@@ -1829,10 +1886,57 @@ function renderList() {
         <button class="qty-btn" onclick="changeQty('${item.id}', 1)">+</button>
       </div>
       <span class="user-tag" style="background:${getUserColor(item.addedBy)}">${escapeHtml(item.addedBy||'')}</span>
-      <button class="remove-btn" onclick="removeItem('${item.id}')" title="Αφαίρεση">✕</button>
-    </div>
-  `).join('');
+      <button class="remove-btn" onclick="event.stopPropagation(); removeItem('${item.id}')" title="Αφαίρεση">✕</button>
+    </div>`;
+  const todo = list.items.filter(i => i && !i.checked);
+  const done = list.items.filter(i => i && i.checked).sort((x, y) => String(y.checkedAt||'').localeCompare(String(x.checkedAt||'')));
+  const groups = {};
+  todo.forEach(i => { const c = catOf(i); (groups[c] = groups[c] || []).push(i); });
+  const cats = Object.keys(groups).sort((x, y) => (order.indexOf(x) < 0 ? 99 : order.indexOf(x)) - (order.indexOf(y) < 0 ? 99 : order.indexOf(y)));
+  let html = '';
+  if (!todo.length) html += `<div class="empty-state" style="padding:16px"><div class="icon">🎉</div><div>Όλα στο καλάθι!</div></div>`;
+  const showHeads = cats.length > 1;
+  cats.forEach(c => { if (showHeads) html += `<div class="group-head">${escapeHtml(c)}</div>`; html += groups[c].map(rowHtml).join(''); });
+  if (done.length) html += `<div class="basket-head">✓ Στο καλάθι (${done.length})</div>` + done.map(rowHtml).join('');
+  cont.innerHTML = html;
 }
+function fmtQty(q) { const n = Number(q) || 0; return Number.isInteger(n) ? String(n) : String(Math.round(n * 100) / 100).replace('.', ','); }
+function rowTap(ev, id) {
+  if (ev.target.closest('.qty-control, .remove-btn, .user-tag, select, input, button')) return;
+  toggleCheck(id);
+}
+// ---- add sheet ----
+function openAddSheet() {
+  document.getElementById('addSheet').classList.add('open');
+  document.body.style.overflow = 'hidden';
+  renderCategoryTabs(); renderLibraryShopping();
+}
+function closeAddSheet() {
+  document.getElementById('addSheet').classList.remove('open');
+  document.body.style.overflow = '';
+  const s = document.getElementById('searchInput'); if (s && s.value) { s.value = ''; renderLibraryShopping(); }
+}
+// ---- store mode (big rows, no editing, screen stays on) ----
+let _wakeLock = null;
+async function setWake(on) {
+  try {
+    if (on && 'wakeLock' in navigator && !_wakeLock) { _wakeLock = await navigator.wakeLock.request('screen'); _wakeLock.addEventListener('release', () => { _wakeLock = null; }); }
+    if (!on && _wakeLock) { await _wakeLock.release(); _wakeLock = null; }
+  } catch (e) {}
+}
+function applyStoreMode() {
+  const on = localStorage.getItem('store_mode') === '1' && state.view === 'shopping';
+  document.body.classList.toggle('store-mode', on);
+  const b = document.getElementById('storeModeBtn');
+  if (b) { b.classList.toggle('on', on); b.textContent = on ? '✓ Στο μαγαζί' : '🛒 Στο μαγαζί'; }
+  setWake(on);
+}
+function toggleStoreMode() {
+  try { localStorage.setItem('store_mode', localStorage.getItem('store_mode') === '1' ? '0' : '1'); } catch (e) {}
+  applyStoreMode();
+  toast(document.body.classList.contains('store-mode') ? '🛒 Mode μαγαζιού: πάτα ένα είδος για τικ' : 'Κανονική προβολή');
+}
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') applyStoreMode(); });
 
 // ================== LIST ACTIONS ==================
 function openNewListModal() {
@@ -2361,11 +2465,13 @@ initSectionsUI();
 if (state.view === 'shopping' && state.activeListId && state.lists.find(l => l.id === state.activeListId && l.status === 'active')) {
   document.getElementById('homeView').style.display = 'none';
   document.getElementById('shoppingView').style.display = '';
+  document.body.classList.add('in-list');
   renderShopping();
 } else {
   state.view = 'home';
   renderHome();
 }
+applyStoreMode();
 takeSnapshotIfNeeded();
 // Auto-connect to shared cloud workspace on load
 initFirebaseAuto();
