@@ -1,6 +1,6 @@
 // Service Worker for Λίστα Ψωνιών PWA
 // Bump this version when you update the app to force a fresh cache
-const CACHE_NAME = 'lista-psonion-v5-0';
+const CACHE_NAME = 'lista-psonion-v5-1';
 const APP_SHELL = [
   './',
   './index.html',
@@ -27,6 +27,9 @@ self.addEventListener('activate', (event) => {
 self.addEventListener('fetch', (event) => {
   const req = event.request;
   const url = new URL(req.url);
+
+  // Site Inspector lives in /site-inspector/ with its own service worker
+  if (url.pathname.indexOf('/site-inspector/') !== -1) return;
 
   // Never intercept Firebase realtime traffic — always network
   if (url.hostname.includes('firebase') ||
