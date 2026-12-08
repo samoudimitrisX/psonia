@@ -1,6 +1,6 @@
 // Service Worker for Λίστα Ψωνιών PWA
 // Bump this version when you update the app to force a fresh cache
-const CACHE_NAME = 'lista-psonion-v5-1';
+const CACHE_NAME = 'lista-psonion-v5-2';
 const APP_SHELL = [
   './',
   './index.html',
