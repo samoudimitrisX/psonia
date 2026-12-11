@@ -680,7 +680,13 @@ html, body { overflow-x: hidden; }
 .list-toolbar { display: flex; align-items: center; gap: 10px; margin-bottom: 12px; }
 .list-toolbar .progress-row { flex: 1; margin: 0; }
 .store-btn { border: 1px solid var(--border); background: #f8fafc; border-radius: 10px; padding: 8px 12px; font-size: 13px; font-weight: 600; font-family: inherit; cursor: pointer; white-space: nowrap; color: var(--text); }
-.store-btn.on { background: var(--success); border-color: var(--success); color: #fff; }
+.list-filter { display: flex; gap: 6px; overflow-x: auto; padding: 2px 0 10px; margin-bottom: 4px; scrollbar-width: none; -webkit-overflow-scrolling: touch; }
+.list-filter::-webkit-scrollbar { display: none; }
+.list-filter:empty { display: none; }
+.f-chip { flex: 0 0 auto; border: 1px solid var(--border); background: #f8fafc; color: var(--text); border-radius: 999px; padding: 7px 12px; font-size: 13px; font-weight: 600; font-family: inherit; cursor: pointer; white-space: nowrap; -webkit-tap-highlight-color: transparent; }
+.f-chip .n { display: inline-block; min-width: 18px; margin-left: 4px; padding: 0 5px; border-radius: 9px; background: #e2e8f0; color: var(--muted); font-size: 11px; text-align: center; }
+.f-chip.on { background: var(--primary); border-color: var(--primary); color: #fff; }
+.f-chip.on .n { background: rgba(255,255,255,.25); color: #fff; }
 .group-head { font-size: 12px; font-weight: 700; color: var(--muted); text-transform: uppercase; letter-spacing: .04em; margin: 10px 2px 2px; }
 .group-head:first-child { margin-top: 0; }
 .basket-head { display: flex; align-items: center; gap: 8px; font-size: 13px; font-weight: 700; color: var(--success); margin: 16px 2px 4px; padding-top: 12px; border-top: 1px dashed var(--border); }
@@ -701,20 +707,8 @@ html, body { overflow-x: hidden; }
 .item-edit .who-name { font-size: 12px; font-weight: 600; }
 .item-edit .remove-btn { margin-left: auto; font-size: 13px; color: var(--danger); border: 1px solid #fecaca; background: #fff5f5; padding: 6px 10px; }
 .list-item.checked .qty-pill, .list-item.checked .who { opacity: .7; }
-body.store-mode .list-item { padding: 16px 14px; }
-body.store-mode .qty-pill { font-size: 14px; padding: 6px 9px; }
-body.store-mode .list-item { column-gap: 8px; }
-body.store-mode .who { width: 26px; height: 26px; font-size: 12px; }
-body.store-mode .check-btn { width: 34px; height: 34px; border-radius: 10px; font-size: 20px; }
-body.store-mode .item-name { font-size: 17px; }
-body.store-mode .item-name .item-emoji { font-size: 20px; }
-body.store-mode .group-head { font-size: 13px; }
 @media (max-width: 400px) {
   .list-item { column-gap: 8px; padding: 12px 10px; }
-  body.store-mode .list-item { padding: 14px 10px; }
-  body.store-mode .item-name { font-size: 16px; gap: 4px; }
-  body.store-mode .item-name .item-emoji { font-size: 18px; }
-  body.store-mode .check-btn { width: 32px; height: 32px; }
 }
 #shoppingView .toast, body.in-list .toast { bottom: 100px; }
 @media (max-width: 640px) {
@@ -815,8 +809,8 @@ body.store-mode .group-head { font-size: 13px; }
           <span id="progressPct" style="font-weight:600;color:var(--text)">0%</span>
         </div>
         <button class="store-btn" onclick="openAddSheet()" title="Πρόσθεσε είδη">➕ Προσθήκη</button>
-        <button class="store-btn" id="storeModeBtn" onclick="toggleStoreMode()">🛒 Στο μαγαζί</button>
       </div>
+      <div class="list-filter" id="listFilter"></div>
       <div class="items-list" id="itemsList"></div>
     </div>
 
@@ -1908,13 +1902,15 @@ function renderList() {
       </div>
     </div>`;
   };
-  const todo = list.items.filter(i => i && !i.checked);
-  const done = list.items.filter(i => i && i.checked).sort((x, y) => String(y.checkedAt||'').localeCompare(String(x.checkedAt||'')));
+  renderListFilter(list.items.filter(Boolean), catOf, order);
+  const inFilter = i => !_listFilter.size || _listFilter.has(catOf(i));
+  const todo = list.items.filter(i => i && !i.checked && inFilter(i));
+  const done = list.items.filter(i => i && i.checked && inFilter(i)).sort((x, y) => String(y.checkedAt||'').localeCompare(String(x.checkedAt||'')));
   const groups = {};
   todo.forEach(i => { const c = catOf(i); (groups[c] = groups[c] || []).push(i); });
   const cats = Object.keys(groups).sort((x, y) => (order.indexOf(x) < 0 ? 99 : order.indexOf(x)) - (order.indexOf(y) < 0 ? 99 : order.indexOf(y)));
   let html = '';
-  if (!todo.length) html += `<div class="empty-state" style="padding:16px"><div class="icon">🎉</div><div>Όλα στο καλάθι!</div></div>`;
+  if (!todo.length) html += `<div class="empty-state" style="padding:16px"><div class="icon">🎉</div><div>${_listFilter.size ? 'Αυτά τα πήρες όλα!' : 'Όλα στο καλάθι!'}</div></div>`;
   const showHeads = cats.length > 1;
   cats.forEach(c => { if (showHeads) html += `<div class="group-head">${escapeHtml(c)}</div>`; html += groups[c].map(rowHtml).join(''); });
   if (done.length) html += `<div class="basket-head">✓ Στο καλάθι (${done.length})</div>` + done.map(rowHtml).join('');
@@ -1938,27 +1934,31 @@ function closeAddSheet() {
   document.body.style.overflow = '';
   const s = document.getElementById('searchInput'); if (s && s.value) { s.value = ''; renderLibraryShopping(); }
 }
-// ---- store mode (big rows, no editing, screen stays on) ----
-let _wakeLock = null;
-async function setWake(on) {
-  try {
-    if (on && 'wakeLock' in navigator && !_wakeLock) { _wakeLock = await navigator.wakeLock.request('screen'); _wakeLock.addEventListener('release', () => { _wakeLock = null; }); }
-    if (!on && _wakeLock) { await _wakeLock.release(); _wakeLock = null; }
-  } catch (e) {}
+// ---- category filter above the list (per phone, not synced) ----
+let _listFilter = new Set();
+function toggleListFilter(c) {
+  if (c === null) _listFilter.clear();
+  else if (_listFilter.has(c)) _listFilter.delete(c);
+  else _listFilter.add(c);
+  renderList();
 }
+function renderListFilter(items, catOf, order) {
+  const host = document.getElementById('listFilter');
+  if (!host) return;
+  const counts = {};
+  items.forEach(i => { const c = catOf(i); counts[c] = counts[c] || { left: 0, all: 0 }; counts[c].all++; if (!i.checked) counts[c].left++; });
+  const cats = Object.keys(counts).sort((x, y) => (order.indexOf(x) < 0 ? 99 : order.indexOf(x)) - (order.indexOf(y) < 0 ? 99 : order.indexOf(y)));
+  [..._listFilter].forEach(c => { if (!counts[c]) _listFilter.delete(c); });
+  if (cats.length < 2) { _listFilter.clear(); host.innerHTML = ''; return; }
+  const left = items.filter(i => !i.checked).length;
+  host.innerHTML = `<button class="f-chip ${_listFilter.size ? '' : 'on'}" onclick="toggleListFilter(null)">Όλα<span class="n">${left}</span></button>` +
+    cats.map(c => `<button class="f-chip ${_listFilter.has(c) ? 'on' : ''}" onclick="toggleListFilter('${escapeAttr(c)}')">${escapeHtml(c)}<span class="n">${counts[c].left}</span></button>`).join('');
+}
+// the old «Στο μαγαζί» mode is gone: clear it on phones that still have it on
 function applyStoreMode() {
-  const on = localStorage.getItem('store_mode') === '1' && state.view === 'shopping';
-  document.body.classList.toggle('store-mode', on);
-  const b = document.getElementById('storeModeBtn');
-  if (b) { b.classList.toggle('on', on); b.textContent = on ? '✓ Στο μαγαζί' : '🛒 Στο μαγαζί'; }
-  setWake(on);
+  document.body.classList.remove('store-mode');
+  try { localStorage.removeItem('store_mode'); } catch (e) {}
 }
-function toggleStoreMode() {
-  try { localStorage.setItem('store_mode', localStorage.getItem('store_mode') === '1' ? '0' : '1'); } catch (e) {}
-  applyStoreMode();
-  toast(document.body.classList.contains('store-mode') ? '🛒 Mode μαγαζιού: πάτα ένα είδος για τικ' : 'Κανονική προβολή');
-}
-document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') applyStoreMode(); });
 
 // ================== LIST ACTIONS ==================
 function openNewListModal() {
