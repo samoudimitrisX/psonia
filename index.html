@@ -680,11 +680,14 @@ html, body { overflow-x: hidden; }
 .list-toolbar { display: flex; align-items: center; gap: 10px; margin-bottom: 12px; }
 .list-toolbar .progress-row { flex: 1; margin: 0; }
 .store-btn { border: 1px solid var(--border); background: #f8fafc; border-radius: 10px; padding: 8px 12px; font-size: 13px; font-weight: 600; font-family: inherit; cursor: pointer; white-space: nowrap; color: var(--text); }
-.list-filter { display: flex; gap: 6px; overflow-x: auto; padding: 2px 0 10px; margin-bottom: 4px; scrollbar-width: none; -webkit-overflow-scrolling: touch; }
+.list-filter { display: flex; flex-wrap: wrap; gap: 6px; overflow-x: visible; padding: 2px 0 10px; margin-bottom: 4px; scrollbar-width: none; -webkit-overflow-scrolling: touch; }
 .list-filter::-webkit-scrollbar { display: none; }
 .list-filter:empty { display: none; }
 .f-chip { flex: 0 0 auto; border: 1px solid var(--border); background: #f8fafc; color: var(--text); border-radius: 999px; padding: 7px 12px; font-size: 13px; font-weight: 600; font-family: inherit; cursor: pointer; white-space: nowrap; -webkit-tap-highlight-color: transparent; }
 .f-chip .n { display: inline-block; min-width: 18px; margin-left: 4px; padding: 0 5px; border-radius: 9px; background: #e2e8f0; color: var(--muted); font-size: 11px; text-align: center; }
+.list-filter { flex-wrap: nowrap; }
+.list-filter .f-chip { flex: 1 1 auto; padding: 7px 6px; font-size: 12px; text-align: center; }
+.list-filter .f-chip .n { margin-left: 3px; padding: 0 4px; min-width: 14px; }
 .f-chip.on { background: var(--primary); border-color: var(--primary); color: #fff; }
 .f-chip.on .n { background: rgba(255,255,255,.25); color: #fff; }
 .group-head { font-size: 12px; font-weight: 700; color: var(--muted); text-transform: uppercase; letter-spacing: .04em; margin: 10px 2px 2px; }
@@ -693,14 +696,8 @@ html, body { overflow-x: hidden; }
 .list-item { cursor: pointer; -webkit-tap-highlight-color: transparent; }
 /* v5.2: one row design on every phone — ☐ item · qty · who; tap the qty to edit */
 .list-item { grid-template-columns: auto minmax(0, 1fr) auto auto; grid-template-areas: "check main pill who" "edit edit edit edit" "cats cats cats cats"; column-gap: 10px; row-gap: 0; touch-action: pan-y; position: relative; }
-.item-cats { grid-area: cats; display: none; gap: 6px; overflow-x: auto; margin-top: 10px; padding: 2px 0; scrollbar-width: none; cursor: default; }
-.item-cats::-webkit-scrollbar { display: none; }
-.list-item.open .item-cats, .list-item.cats .item-cats { display: flex; }
-.list-item.cats:not(.open) .item-cats { padding-top: 10px; border-top: 1px dashed var(--border); }
-.item-cats .lbl { flex: 0 0 auto; align-self: center; font-size: 12px; color: var(--muted); margin-right: 2px; }
-.item-cats .f-chip { padding: 6px 11px; font-size: 12px; }
 .list-item.swiping { transition: none; }
-.list-item.swipe-hint::after { content: '🏷 Κατηγορία'; position: absolute; right: 12px; top: 50%; transform: translateY(-50%); font-size: 12px; font-weight: 700; color: var(--primary); pointer-events: none; }
+.list-item.swipe-hint::after { content: attr(data-hint); position: absolute; right: 12px; top: 50%; transform: translateY(-50%); font-size: 12px; font-weight: 700; color: var(--primary); pointer-events: none; }
 .list-item .check-btn { grid-area: check; }
 .list-item .item-main { grid-area: main; }
 .list-item .item-text { white-space: normal; overflow-wrap: break-word; word-break: normal; }
@@ -713,6 +710,8 @@ html, body { overflow-x: hidden; }
 .item-edit { grid-area: edit; display: none; align-items: center; gap: 10px; flex-wrap: wrap; margin-top: 10px; padding-top: 10px; border-top: 1px dashed var(--border); cursor: default; }
 .list-item.open .item-edit { display: flex; }
 .item-edit .who-name { font-size: 12px; font-weight: 600; }
+.green-btn { border: 1px solid var(--border); background: #f8fafc; border-radius: 8px; padding: 6px 10px; font-size: 13px; font-weight: 600; font-family: inherit; cursor: pointer; color: var(--muted); }
+.green-btn.on { background: #dcfce7; border-color: #86efac; color: #166534; }
 .item-edit .remove-btn { margin-left: auto; font-size: 13px; color: var(--danger); border: 1px solid #fecaca; background: #fff5f5; padding: 6px 10px; }
 .list-item.checked .qty-pill, .list-item.checked .who { opacity: .7; }
 @media (max-width: 400px) {
@@ -1885,12 +1884,14 @@ function renderList() {
   const libCat = {};
   (state.library || []).forEach(l => { libCat[l.name.toLowerCase()] = l.category || 'Άλλα'; });
   const catOf = it => it.category || libCat[(it.name || '').toLowerCase()] || 'Άλλα';
+  // v5.5: two groups only — Μανάβικο (fruit + veg) and the rest
+  const groupOf = it => isGreenCat(catOf(it)) ? G_GREEN : G_REST;
   const order = getAllCategories();
   const rowHtml = item => {
     const who = item.addedBy || '';
     const col = getUserColor(item.addedBy);
     return `
-    <div class="list-item ${item.checked?'checked':''} ${_openItem===item.id?'open':''} ${_catItem===item.id?'cats':''}" data-id="${item.id}" onclick="rowTap(event,'${item.id}')">
+    <div class="list-item ${item.checked?'checked':''} ${_openItem===item.id?'open':''}" data-id="${item.id}" onclick="rowTap(event,'${item.id}')">
       <button class="check-btn ${item.checked?'checked':''}" onclick="event.stopPropagation(); toggleCheck('${item.id}')">${item.checked?'✓':''}</button>
       <div class="item-main">
         <div class="item-name"><span class="item-emoji">${item.emoji||'📦'}</span><span class="item-text">${escapeHtml(item.name)}</span></div>
@@ -1906,19 +1907,18 @@ function renderList() {
           <button class="qty-btn" onclick="changeQty('${item.id}', 1)">+</button>
         </div>
         ${who ? `<span class="who-name" style="color:${col}">👤 ${escapeHtml(who)}</span>` : ''}
+        <button class="green-btn ${isGreenCat(catOf(item))?'on':''}" onclick="event.stopPropagation(); toggleGreen('${item.id}')">🥬 Μανάβικο</button>
         <button class="remove-btn" onclick="event.stopPropagation(); removeItem('${item.id}')" title="Αφαίρεση">🗑 Αφαίρεση</button>
       </div>
-      ${(_openItem===item.id || _catItem===item.id) ? `<div class="item-cats"><span class="lbl">🏷</span>${getAllCategories().map(c =>
-        `<button class="f-chip ${catOf(item)===c?'on':''}" onclick="event.stopPropagation(); setItemCategory('${item.id}','${escapeAttr(c)}')">${escapeHtml(c)}</button>`).join('')}</div>` : ''}
     </div>`;
   };
-  renderListFilter(list.items.filter(Boolean), catOf, order);
-  const inFilter = i => !_listFilter.size || _listFilter.has(catOf(i));
+  renderListFilter(list.items.filter(Boolean), groupOf, [G_GREEN, G_REST]);
+  const inFilter = i => !_listFilter.size || _listFilter.has(groupOf(i));
   const todo = list.items.filter(i => i && !i.checked && inFilter(i));
   const done = list.items.filter(i => i && i.checked && inFilter(i)).sort((x, y) => String(y.checkedAt||'').localeCompare(String(x.checkedAt||'')));
   const groups = {};
-  todo.forEach(i => { const c = catOf(i); (groups[c] = groups[c] || []).push(i); });
-  const cats = Object.keys(groups).sort((x, y) => (order.indexOf(x) < 0 ? 99 : order.indexOf(x)) - (order.indexOf(y) < 0 ? 99 : order.indexOf(y)));
+  todo.forEach(i => { const c = groupOf(i); (groups[c] = groups[c] || []).push(i); });
+  const cats = [G_GREEN, G_REST].filter(c => groups[c]);
   let html = '';
   if (!todo.length) html += `<div class="empty-state" style="padding:16px"><div class="icon">🎉</div><div>${_listFilter.size ? 'Αυτά τα πήρες όλα!' : 'Όλα στο καλάθι!'}</div></div>`;
   const showHeads = cats.length > 1;
@@ -1927,6 +1927,20 @@ function renderList() {
   cont.innerHTML = html;
 }
 function fmtQty(q) { const n = Number(q) || 0; return Number.isInteger(n) ? String(n) : String(Math.round(n * 100) / 100).replace('.', ','); }
+const G_GREEN = '🥬 Μανάβικο', G_REST = 'Υπόλοιπα';
+const GREEN_CATS = ['Φρούτα', 'Λαχανικά', 'Μανάβικο'];
+const isGreenCat = c => GREEN_CATS.includes(c);
+function itemCat(item) {
+  if (item.category) return item.category;
+  const l = (state.library || []).find(x => x.name.toLowerCase() === (item.name || '').toLowerCase());
+  return (l && l.category) || 'Άλλα';
+}
+/* fruit/veg ↔ the rest, remembered in the library */
+function toggleGreen(id) {
+  const list = currentList(); if (!list) return;
+  const item = list.items.find(i => i.id === id); if (!item) return;
+  setItemCategory(id, isGreenCat(itemCat(item)) ? 'Άλλα' : 'Φρούτα', true);
+}
 let _openItem = null, _catItem = null, _swipedAt = 0;
 function toggleItemEdit(id) { _openItem = _openItem === id ? null : id; _catItem = null; renderList(); }
 function rowTap(ev, id) {
@@ -1936,7 +1950,7 @@ function rowTap(ev, id) {
   toggleCheck(id);
 }
 /* an item's category: kept on the item and in the library, so it comes back next time */
-function setItemCategory(id, cat) {
+function setItemCategory(id, cat, quiet) {
   const list = currentList(); if (!list) return;
   const item = list.items.find(i => i.id === id); if (!item) return;
   item.category = cat;
@@ -1949,7 +1963,7 @@ function setItemCategory(id, cat) {
   _catItem = null;
   saveState(); renderList();
   if (typeof renderLibraryShopping === 'function' && document.getElementById('libraryGrid')) renderLibraryShopping();
-  toast(`${item.emoji || ''} ${item.name} → ${cat}`);
+  toast(`${item.emoji || ''} ${item.name} → ${isGreenCat(cat) ? G_GREEN : G_REST}`);
 }
 /* swipe a row to the left: category chips */
 (function () {
@@ -1970,6 +1984,10 @@ function setItemCategory(id, cat) {
     if (on) {
       dx = Math.max(-110, Math.min(0, mx));
       row.style.transform = `translateX(${dx}px)`;
+      if (dx < -60 && !row.dataset.hint) {
+        const it = (currentList()?.items || []).find(i => i.id === row.dataset.id);
+        row.dataset.hint = it && isGreenCat(itemCat(it)) ? '→ Υπόλοιπα' : '→ 🥬 Μανάβικο';
+      }
       row.classList.toggle('swipe-hint', dx < -60);
     }
   }, { passive: true });
@@ -1977,14 +1995,11 @@ function setItemCategory(id, cat) {
     if (!row) return;
     const r = row; row = null;
     r.style.transition = 'transform .15s'; r.style.transform = '';
-    r.classList.remove('swiping', 'swipe-hint');
+    r.classList.remove('swiping', 'swipe-hint'); delete r.dataset.hint;
     setTimeout(() => { r.style.transition = ''; }, 160);
     if (on && dx < -60) {
       _swipedAt = Date.now();
-      const id = r.dataset.id;
-      _catItem = _catItem === id ? null : id;
-      _openItem = null;
-      renderList();
+      toggleGreen(r.dataset.id);
     } else if (on) _swipedAt = Date.now();
     on = false;
   };
@@ -2005,9 +2020,9 @@ function closeAddSheet() {
 // ---- category filter above the list (per phone, not synced) ----
 let _listFilter = new Set();
 function toggleListFilter(c) {
-  if (c === null) _listFilter.clear();
-  else if (_listFilter.has(c)) _listFilter.delete(c);
-  else _listFilter.add(c);
+  const had = c !== null && _listFilter.has(c);
+  _listFilter.clear();
+  if (c !== null && !had) _listFilter.add(c);
   renderList();
 }
 function renderListFilter(items, catOf, order) {
