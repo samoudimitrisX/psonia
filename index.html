@@ -656,12 +656,6 @@ h1 { font-size: 22px; font-weight: 700; display: flex; align-items: center; gap:
     grid-template-columns: 1fr 54px 60px 80px;
   }
   .manual-add .btn { grid-column: 1 / -1; }
-  .list-item { grid-template-columns: auto 1fr auto; grid-template-areas: "check main remove" "check qty user"; }
-  .list-item .check-btn { grid-area: check; }
-  .list-item .item-main { grid-area: main; }
-  .list-item .qty-control { grid-area: qty; justify-self: start; }
-  .list-item .user-tag { grid-area: user; justify-self: end; }
-  .list-item .remove-btn { grid-area: remove; }
   .shopping-header { grid-template-columns: auto 1fr auto; }
   .list-name-input { font-size: 17px; }
 }
@@ -691,18 +685,37 @@ html, body { overflow-x: hidden; }
 .group-head:first-child { margin-top: 0; }
 .basket-head { display: flex; align-items: center; gap: 8px; font-size: 13px; font-weight: 700; color: var(--success); margin: 16px 2px 4px; padding-top: 12px; border-top: 1px dashed var(--border); }
 .list-item { cursor: pointer; -webkit-tap-highlight-color: transparent; }
-.list-item.checked .qty-control, .list-item.checked .user-tag { display: none; }
-.list-item.checked { grid-template-areas: "check main remove" !important; }
-.qty-pill { font-size: 13px; font-weight: 700; color: var(--primary); background: #eef4ff; border-radius: 8px; padding: 4px 9px; white-space: nowrap; }
-.list-item .qty-pill { display: none; }
-body.store-mode .list-item { padding: 16px 14px; grid-template-columns: auto 1fr auto !important; grid-template-areas: "check main pill" !important; }
-body.store-mode .list-item .qty-control, body.store-mode .list-item .user-tag, body.store-mode .list-item .remove-btn { display: none; }
-body.store-mode .list-item .qty-pill { display: inline-block; grid-area: pill; }
-body.store-mode .list-item.checked .qty-pill { display: none; }
-body.store-mode .check-btn { width: 36px; height: 36px; border-radius: 10px; font-size: 20px; }
-body.store-mode .item-name { font-size: 18px; }
-body.store-mode .item-name .item-emoji { font-size: 22px; }
+/* v5.2: one row design on every phone — ☐ item · qty · who; tap the qty to edit */
+.list-item { grid-template-columns: auto minmax(0, 1fr) auto auto; grid-template-areas: "check main pill who" "edit edit edit edit"; column-gap: 10px; row-gap: 0; }
+.list-item .check-btn { grid-area: check; }
+.list-item .item-main { grid-area: main; }
+.list-item .item-text { white-space: normal; overflow-wrap: break-word; word-break: normal; }
+#itemsList { padding-bottom: 84px; }
+.qty-pill { grid-area: pill; font-size: 13px; font-weight: 700; color: var(--primary); background: #eef4ff; border: 1px solid transparent; border-radius: 8px; padding: 5px 10px; white-space: nowrap; font-family: inherit; cursor: pointer; }
+.qty-pill::after { content: ' ▾'; font-size: 10px; opacity: .6; }
+.list-item.open .qty-pill { background: var(--primary); color: #fff; }
+.list-item.open .qty-pill::after { content: ' ▴'; }
+.who { grid-area: who; width: 22px; height: 22px; border-radius: 50%; color: #fff; font-size: 11px; font-weight: 700; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+.item-edit { grid-area: edit; display: none; align-items: center; gap: 10px; flex-wrap: wrap; margin-top: 10px; padding-top: 10px; border-top: 1px dashed var(--border); cursor: default; }
+.list-item.open .item-edit { display: flex; }
+.item-edit .who-name { font-size: 12px; font-weight: 600; }
+.item-edit .remove-btn { margin-left: auto; font-size: 13px; color: var(--danger); border: 1px solid #fecaca; background: #fff5f5; padding: 6px 10px; }
+.list-item.checked .qty-pill, .list-item.checked .who { opacity: .7; }
+body.store-mode .list-item { padding: 16px 14px; }
+body.store-mode .qty-pill { font-size: 14px; padding: 6px 9px; }
+body.store-mode .list-item { column-gap: 8px; }
+body.store-mode .who { width: 26px; height: 26px; font-size: 12px; }
+body.store-mode .check-btn { width: 34px; height: 34px; border-radius: 10px; font-size: 20px; }
+body.store-mode .item-name { font-size: 17px; }
+body.store-mode .item-name .item-emoji { font-size: 20px; }
 body.store-mode .group-head { font-size: 13px; }
+@media (max-width: 400px) {
+  .list-item { column-gap: 8px; padding: 12px 10px; }
+  body.store-mode .list-item { padding: 14px 10px; }
+  body.store-mode .item-name { font-size: 16px; gap: 4px; }
+  body.store-mode .item-name .item-emoji { font-size: 18px; }
+  body.store-mode .check-btn { width: 32px; height: 32px; }
+}
 #shoppingView .toast, body.in-list .toast { bottom: 100px; }
 @media (max-width: 640px) {
   .list-toolbar { flex-wrap: wrap; }
@@ -1871,23 +1884,30 @@ function renderList() {
   (state.library || []).forEach(l => { libCat[l.name.toLowerCase()] = l.category || 'Άλλα'; });
   const catOf = it => libCat[(it.name || '').toLowerCase()] || 'Άλλα';
   const order = getAllCategories();
-  const rowHtml = item => `
-    <div class="list-item ${item.checked?'checked':''}" onclick="rowTap(event,'${item.id}')">
+  const rowHtml = item => {
+    const who = item.addedBy || '';
+    const col = getUserColor(item.addedBy);
+    return `
+    <div class="list-item ${item.checked?'checked':''} ${_openItem===item.id?'open':''}" onclick="rowTap(event,'${item.id}')">
       <button class="check-btn ${item.checked?'checked':''}" onclick="event.stopPropagation(); toggleCheck('${item.id}')">${item.checked?'✓':''}</button>
       <div class="item-main">
         <div class="item-name"><span class="item-emoji">${item.emoji||'📦'}</span><span class="item-text">${escapeHtml(item.name)}</span></div>
         ${item.description ? `<div class="item-description">${escapeHtml(item.description)}</div>` : ''}
       </div>
-      <span class="qty-pill">${fmtQty(item.qty)} ${escapeHtml(item.unit || 'τεμ.')}</span>
-      <div class="qty-control">
-        <button class="qty-btn" onclick="changeQty('${item.id}', -1)">−</button>
-        <input type="number" class="qty-input" value="${item.qty}" min="0" step="any" onchange="setQty('${item.id}', this.value)">
-        <select class="unit-select-inline" onchange="handleUnitChangeItem('${item.id}', this.value, this)">${buildUnitOptions(item.unit || 'τεμ.')}</select>
-        <button class="qty-btn" onclick="changeQty('${item.id}', 1)">+</button>
+      <button class="qty-pill" onclick="event.stopPropagation(); toggleItemEdit('${item.id}')" title="Αλλαγή ποσότητας">${fmtQty(item.qty)} ${escapeHtml(item.unit || 'τεμ.')}</button>
+      ${who ? `<span class="who" style="background:${col}" title="${escapeAttr(who)}">${escapeHtml(who.trim().charAt(0).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toUpperCase())}</span>` : '<span class="who" style="visibility:hidden"></span>'}
+      <div class="item-edit">
+        <div class="qty-control">
+          <button class="qty-btn" onclick="changeQty('${item.id}', -1)">−</button>
+          <input type="number" class="qty-input" value="${item.qty}" min="0" step="any" onchange="setQty('${item.id}', this.value)">
+          <select class="unit-select-inline" onchange="handleUnitChangeItem('${item.id}', this.value, this)">${buildUnitOptions(item.unit || 'τεμ.')}</select>
+          <button class="qty-btn" onclick="changeQty('${item.id}', 1)">+</button>
+        </div>
+        ${who ? `<span class="who-name" style="color:${col}">👤 ${escapeHtml(who)}</span>` : ''}
+        <button class="remove-btn" onclick="event.stopPropagation(); removeItem('${item.id}')" title="Αφαίρεση">🗑 Αφαίρεση</button>
       </div>
-      <span class="user-tag" style="background:${getUserColor(item.addedBy)}">${escapeHtml(item.addedBy||'')}</span>
-      <button class="remove-btn" onclick="event.stopPropagation(); removeItem('${item.id}')" title="Αφαίρεση">✕</button>
     </div>`;
+  };
   const todo = list.items.filter(i => i && !i.checked);
   const done = list.items.filter(i => i && i.checked).sort((x, y) => String(y.checkedAt||'').localeCompare(String(x.checkedAt||'')));
   const groups = {};
@@ -1901,8 +1921,10 @@ function renderList() {
   cont.innerHTML = html;
 }
 function fmtQty(q) { const n = Number(q) || 0; return Number.isInteger(n) ? String(n) : String(Math.round(n * 100) / 100).replace('.', ','); }
+let _openItem = null;
+function toggleItemEdit(id) { _openItem = _openItem === id ? null : id; renderList(); }
 function rowTap(ev, id) {
-  if (ev.target.closest('.qty-control, .remove-btn, .user-tag, select, input, button')) return;
+  if (ev.target.closest('.item-edit, .qty-pill, select, input, button')) return;
   toggleCheck(id);
 }
 // ---- add sheet ----
