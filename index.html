@@ -692,7 +692,15 @@ html, body { overflow-x: hidden; }
 .basket-head { display: flex; align-items: center; gap: 8px; font-size: 13px; font-weight: 700; color: var(--success); margin: 16px 2px 4px; padding-top: 12px; border-top: 1px dashed var(--border); }
 .list-item { cursor: pointer; -webkit-tap-highlight-color: transparent; }
 /* v5.2: one row design on every phone — ☐ item · qty · who; tap the qty to edit */
-.list-item { grid-template-columns: auto minmax(0, 1fr) auto auto; grid-template-areas: "check main pill who" "edit edit edit edit"; column-gap: 10px; row-gap: 0; }
+.list-item { grid-template-columns: auto minmax(0, 1fr) auto auto; grid-template-areas: "check main pill who" "edit edit edit edit" "cats cats cats cats"; column-gap: 10px; row-gap: 0; touch-action: pan-y; position: relative; }
+.item-cats { grid-area: cats; display: none; gap: 6px; overflow-x: auto; margin-top: 10px; padding: 2px 0; scrollbar-width: none; cursor: default; }
+.item-cats::-webkit-scrollbar { display: none; }
+.list-item.open .item-cats, .list-item.cats .item-cats { display: flex; }
+.list-item.cats:not(.open) .item-cats { padding-top: 10px; border-top: 1px dashed var(--border); }
+.item-cats .lbl { flex: 0 0 auto; align-self: center; font-size: 12px; color: var(--muted); margin-right: 2px; }
+.item-cats .f-chip { padding: 6px 11px; font-size: 12px; }
+.list-item.swiping { transition: none; }
+.list-item.swipe-hint::after { content: '🏷 Κατηγορία'; position: absolute; right: 12px; top: 50%; transform: translateY(-50%); font-size: 12px; font-weight: 700; color: var(--primary); pointer-events: none; }
 .list-item .check-btn { grid-area: check; }
 .list-item .item-main { grid-area: main; }
 .list-item .item-text { white-space: normal; overflow-wrap: break-word; word-break: normal; }
@@ -1876,13 +1884,13 @@ function renderList() {
   }
   const libCat = {};
   (state.library || []).forEach(l => { libCat[l.name.toLowerCase()] = l.category || 'Άλλα'; });
-  const catOf = it => libCat[(it.name || '').toLowerCase()] || 'Άλλα';
+  const catOf = it => it.category || libCat[(it.name || '').toLowerCase()] || 'Άλλα';
   const order = getAllCategories();
   const rowHtml = item => {
     const who = item.addedBy || '';
     const col = getUserColor(item.addedBy);
     return `
-    <div class="list-item ${item.checked?'checked':''} ${_openItem===item.id?'open':''}" onclick="rowTap(event,'${item.id}')">
+    <div class="list-item ${item.checked?'checked':''} ${_openItem===item.id?'open':''} ${_catItem===item.id?'cats':''}" data-id="${item.id}" onclick="rowTap(event,'${item.id}')">
       <button class="check-btn ${item.checked?'checked':''}" onclick="event.stopPropagation(); toggleCheck('${item.id}')">${item.checked?'✓':''}</button>
       <div class="item-main">
         <div class="item-name"><span class="item-emoji">${item.emoji||'📦'}</span><span class="item-text">${escapeHtml(item.name)}</span></div>
@@ -1900,6 +1908,8 @@ function renderList() {
         ${who ? `<span class="who-name" style="color:${col}">👤 ${escapeHtml(who)}</span>` : ''}
         <button class="remove-btn" onclick="event.stopPropagation(); removeItem('${item.id}')" title="Αφαίρεση">🗑 Αφαίρεση</button>
       </div>
+      ${(_openItem===item.id || _catItem===item.id) ? `<div class="item-cats"><span class="lbl">🏷</span>${getAllCategories().map(c =>
+        `<button class="f-chip ${catOf(item)===c?'on':''}" onclick="event.stopPropagation(); setItemCategory('${item.id}','${escapeAttr(c)}')">${escapeHtml(c)}</button>`).join('')}</div>` : ''}
     </div>`;
   };
   renderListFilter(list.items.filter(Boolean), catOf, order);
@@ -1917,12 +1927,70 @@ function renderList() {
   cont.innerHTML = html;
 }
 function fmtQty(q) { const n = Number(q) || 0; return Number.isInteger(n) ? String(n) : String(Math.round(n * 100) / 100).replace('.', ','); }
-let _openItem = null;
-function toggleItemEdit(id) { _openItem = _openItem === id ? null : id; renderList(); }
+let _openItem = null, _catItem = null, _swipedAt = 0;
+function toggleItemEdit(id) { _openItem = _openItem === id ? null : id; _catItem = null; renderList(); }
 function rowTap(ev, id) {
-  if (ev.target.closest('.item-edit, .qty-pill, select, input, button')) return;
+  if (Date.now() - _swipedAt < 400) return;
+  if (ev.target.closest('.item-edit, .item-cats, .qty-pill, select, input, button')) return;
+  if (_catItem === id) { _catItem = null; renderList(); return; }
   toggleCheck(id);
 }
+/* an item's category: kept on the item and in the library, so it comes back next time */
+function setItemCategory(id, cat) {
+  const list = currentList(); if (!list) return;
+  const item = list.items.find(i => i.id === id); if (!item) return;
+  item.category = cat;
+  const key = (item.name || '').toLowerCase();
+  const lib = state.library.find(l => l.name.toLowerCase() === key);
+  if (lib) lib.category = cat;
+  else state.library.push({ name: item.name, emoji: item.emoji || '📦', category: cat, description: item.description || '', unit: item.unit || 'τεμ.' });
+  // the same item in other open lists follows
+  state.lists.forEach(l => (l.items || []).forEach(i => { if (i && i !== item && (i.name || '').toLowerCase() === key && i.category) i.category = cat; }));
+  _catItem = null;
+  saveState(); renderList();
+  if (typeof renderLibraryShopping === 'function' && document.getElementById('libraryGrid')) renderLibraryShopping();
+  toast(`${item.emoji || ''} ${item.name} → ${cat}`);
+}
+/* swipe a row to the left: category chips */
+(function () {
+  let row = null, x0 = 0, y0 = 0, dx = 0, on = false;
+  const box = () => document.getElementById('itemsList');
+  document.addEventListener('touchstart', e => {
+    const r = e.target.closest && e.target.closest('#itemsList .list-item');
+    if (!r || e.target.closest('.item-edit, .item-cats, input, select')) { row = null; return; }
+    row = r; x0 = e.touches[0].clientX; y0 = e.touches[0].clientY; dx = 0; on = false;
+  }, { passive: true });
+  document.addEventListener('touchmove', e => {
+    if (!row) return;
+    const mx = e.touches[0].clientX - x0, my = e.touches[0].clientY - y0;
+    if (!on) {
+      if (Math.abs(my) > 12 && Math.abs(my) > Math.abs(mx)) { row = null; return; }
+      if (mx < -12 && Math.abs(mx) > Math.abs(my)) { on = true; row.classList.add('swiping'); }
+    }
+    if (on) {
+      dx = Math.max(-110, Math.min(0, mx));
+      row.style.transform = `translateX(${dx}px)`;
+      row.classList.toggle('swipe-hint', dx < -60);
+    }
+  }, { passive: true });
+  const end = () => {
+    if (!row) return;
+    const r = row; row = null;
+    r.style.transition = 'transform .15s'; r.style.transform = '';
+    r.classList.remove('swiping', 'swipe-hint');
+    setTimeout(() => { r.style.transition = ''; }, 160);
+    if (on && dx < -60) {
+      _swipedAt = Date.now();
+      const id = r.dataset.id;
+      _catItem = _catItem === id ? null : id;
+      _openItem = null;
+      renderList();
+    } else if (on) _swipedAt = Date.now();
+    on = false;
+  };
+  document.addEventListener('touchend', end, { passive: true });
+  document.addEventListener('touchcancel', end, { passive: true });
+})();
 // ---- add sheet ----
 function openAddSheet() {
   document.getElementById('addSheet').classList.add('open');
