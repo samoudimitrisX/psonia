@@ -694,6 +694,19 @@ html, body { overflow-x: hidden; }
 .group-head:first-child { margin-top: 0; }
 .basket-head { display: flex; align-items: center; gap: 8px; font-size: 13px; font-weight: 700; color: var(--success); margin: 16px 2px 4px; padding-top: 12px; border-top: 1px dashed var(--border); }
 .list-item { cursor: pointer; -webkit-tap-highlight-color: transparent; }
+/* v5.6: add bar fixed at the bottom — type, Enter, keep typing */
+#shoppingView { padding-bottom: 78px; }
+.add-bar { position: fixed; left: 0; right: 0; bottom: 0; z-index: 150; background: #fff; border-top: 1px solid var(--border);
+  padding: 8px 10px calc(8px + env(safe-area-inset-bottom)); box-shadow: 0 -6px 18px rgba(15,23,42,.08); }
+.add-bar .in { max-width: 720px; margin: 0 auto; display: flex; gap: 6px; align-items: center; }
+.add-bar input { min-width: 0; border: 1.5px solid var(--border); border-radius: 12px; padding: 12px 12px; font-size: 16px; font-family: inherit; outline: none; background: #f8fafc; }
+.add-bar input:focus { border-color: var(--primary); background: #fff; }
+#quickName { flex: 1; }
+#quickQty { width: 56px; text-align: center; padding: 12px 4px; }
+.add-bar .qa-btn { flex: 0 0 auto; width: 48px; height: 46px; border: 0; border-radius: 12px; background: var(--success); color: #fff; font-size: 26px; font-weight: 700; line-height: 1; cursor: pointer; font-family: inherit; }
+.add-bar .qa-lib { flex: 0 0 auto; width: 44px; height: 46px; border: 1px solid var(--border); border-radius: 12px; background: #f8fafc; font-size: 20px; cursor: pointer; }
+.list-item.just-added { animation: justAdded 1.2s ease-out; }
+@keyframes justAdded { 0% { background: #dcfce7; } 100% { background: inherit; } }
 /* v5.2: one row design on every phone — ☐ item · qty · who; tap the qty to edit */
 .list-item { grid-template-columns: auto minmax(0, 1fr) auto auto; grid-template-areas: "check main pill who" "edit edit edit edit" "cats cats cats cats"; column-gap: 10px; row-gap: 0; touch-action: pan-y; position: relative; }
 .list-item.swiping { transition: none; }
@@ -815,7 +828,7 @@ html, body { overflow-x: hidden; }
           <div class="big-progress-bar"><div class="fill" id="bigProgressFill" style="width:0%"></div></div>
           <span id="progressPct" style="font-weight:600;color:var(--text)">0%</span>
         </div>
-        <button class="store-btn" onclick="openAddSheet()" title="Πρόσθεσε είδη">➕ Προσθήκη</button>
+        <button class="store-btn" onclick="openAddSheet()" title="Βιβλιοθήκη ειδών">📚 Βιβλιοθήκη</button>
       </div>
       <div class="list-filter" id="listFilter"></div>
       <div class="items-list" id="itemsList"></div>
@@ -824,11 +837,21 @@ html, body { overflow-x: hidden; }
     <div class="complete-list-action">
       <button class="btn btn-success btn-large" onclick="openCompleteModal()">✓ Έγιναν τα ψώνια</button>
     </div>
-    <button class="fab-add" id="fabAdd" onclick="openAddSheet()" title="Πρόσθεσε είδη">+</button>
+    <div class="add-bar" id="addBar">
+      <div class="in">
+        <input type="text" id="quickName" list="libNames" placeholder="Πρόσθεσε… (π.χ. γάλα)" autocomplete="off" enterkeyhint="done"
+               onkeydown="if(event.key==='Enter'){event.preventDefault(); quickAdd();}">
+        <input type="number" id="quickQty" value="1" min="0" step="any" inputmode="decimal" title="Ποσότητα"
+               onkeydown="if(event.key==='Enter'){event.preventDefault(); quickAdd();}">
+        <button class="qa-btn" onmousedown="event.preventDefault()" ontouchstart="" onclick="quickAdd()" title="Προσθήκη">+</button>
+        <button class="qa-lib" onclick="openAddSheet()" title="Βιβλιοθήκη">📚</button>
+      </div>
+      <datalist id="libNames"></datalist>
+    </div>
     <div class="sheet-backdrop" id="addSheet" onclick="if(event.target===this) closeAddSheet()">
      <div class="sheet">
       <div class="sheet-handle"></div>
-      <div class="sheet-head"><h2>➕ Πρόσθεσε στη λίστα</h2><button class="sheet-done" onclick="closeAddSheet()">Έτοιμο ✓</button></div>
+      <div class="sheet-head"><h2>📚 Βιβλιοθήκη</h2><button class="sheet-done" onclick="closeAddSheet()">Έτοιμο ✓</button></div>
       <div class="manual-add">
         <input type="text" id="manualName" placeholder="Είδος (π.χ. γάλα)" oninput="autoGuessEmoji()" onkeydown="if(event.key==='Enter') addManual()">
         <input type="text" id="manualEmoji" class="emoji-input" placeholder="🎯" maxlength="4">
@@ -1685,7 +1708,7 @@ function openList(id) {
   saveState();
   renderShopping(); applyStoreMode();
   window.scrollTo({top:0, behavior:'smooth'});
-  if (!(list.items || []).length) setTimeout(openAddSheet, 150);
+  if (!(list.items || []).length) setTimeout(() => { const q = document.getElementById('quickName'); if (q) q.focus(); }, 150);
 }
 function currentList() {
   return state.lists.find(l => l.id === state.activeListId) || null;
@@ -1871,6 +1894,7 @@ function renderList() {
   const list = currentList(); if (!list) return;
   if (!Array.isArray(list.items)) list.items = [];
   const cont = document.getElementById('itemsList');
+  fillLibNames();
   const total = list.items.length;
   const checked = list.items.filter(i => i && i.checked).length;
   const pct = total ? Math.round(checked/total*100) : 0;
@@ -1878,7 +1902,7 @@ function renderList() {
   document.getElementById('progressPct').textContent = `${pct}%`;
   document.getElementById('bigProgressFill').style.width = pct + '%';
   if (total === 0) {
-    cont.innerHTML = `<div class="empty-state"><div class="icon">🛒</div><div>Η λίστα είναι άδεια.<br>Πάτα το <b>+</b> κάτω δεξιά για να προσθέσεις.</div></div>`;
+    cont.innerHTML = `<div class="empty-state"><div class="icon">🛒</div><div>Η λίστα είναι άδεια.<br>Γράψε κάτω το είδος και πάτα <b>+</b> (ή Enter).</div></div>`;
     return;
   }
   const libCat = {};
@@ -2176,6 +2200,56 @@ document.addEventListener('input', (e) => {
   if (e.target.id === 'manualDescription') autoGuessEmoji();
   if (e.target.id === 'newLibDescription') autoGuessLibEmoji();
 });
+
+/* v5.6: quick add from the bottom bar — the keyboard stays open for the next item */
+let _libNamesN = -1;
+function fillLibNames() {
+  const dl = document.getElementById('libNames'); if (!dl) return;
+  const lib = state.library || [];
+  if (lib.length === _libNamesN) return;
+  _libNamesN = lib.length;
+  dl.innerHTML = lib.map(l => `<option value="${escapeAttr(l.name)}"></option>`).join('');
+}
+function quickAdd() {
+  const list = currentList(); if (!list) return;
+  const inp = document.getElementById('quickName');
+  const qIn = document.getElementById('quickQty');
+  const name = inp.value.trim();
+  if (!name) { inp.focus(); return; }
+  const qty = parseFloat(String(qIn.value).replace(',', '.')) || 1;
+  const key = name.toLowerCase();
+  const lib = (state.library || []).find(l => l.name.toLowerCase() === key);
+  let item = list.items.find(i => i && i.name.toLowerCase() === key);
+  if (item) {
+    if (item.checked) { item.checked = false; item.qty = qty; delete item.checkedAt; }
+    else item.qty += qty;
+    toast(`${item.name}: ${fmtQty(item.qty)} ${item.unit || 'τεμ.'}`);
+  } else {
+    item = {
+      id: uid(),
+      name: lib ? lib.name : name,
+      emoji: (lib && lib.emoji) || guessEmoji(name, '') || '✍️',
+      description: (lib && lib.description) || '',
+      qty,
+      unit: (lib && lib.unit) || 'τεμ.',
+      addedBy: state.currentUser,
+      addedAt: new Date().toISOString(),
+      checked: false
+    };
+    if (lib && lib.category) item.category = lib.category;
+    list.items.push(item);
+  }
+  inp.value = ''; qIn.value = '1';
+  saveState(); renderList();
+  inp.focus();
+  const el = document.querySelector(`#itemsList .list-item[data-id="${item.id}"]`);
+  if (el) {
+    el.classList.add('just-added');
+    const r = el.getBoundingClientRect();
+    const barTop = document.getElementById('addBar').getBoundingClientRect().top;
+    if (r.bottom > barTop - 8 || r.top < 0) window.scrollBy({ top: r.bottom - barTop + 16, behavior: 'smooth' });
+  }
+}
 
 function addManual() {
   const list = currentList(); if (!list) return;
