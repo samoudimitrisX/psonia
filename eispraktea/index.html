@@ -136,10 +136,10 @@ label{display:inline-flex;align-items:center;gap:6px}
 <section id="tab-imp" class="tab">
   <div class="card drop" id="drop">
     <div class="dropin">
-      <div class="big">📥 Ρίξε PDF / Excel ή φακέλους — οπουδήποτε στο παράθυρο</div>
+      <div class="big">📥 Ρίξε PDF / Excel, φακέλους ή .zip — οπουδήποτε στο παράθυρο</div>
       <div class="muted">Τιμολόγια (INV), αποδείξεις είσπραξης (REC), πιστωτικά (CN) — όσα θες μαζί. Φάκελος «faulty» / «ακυρωμένα» → ακυρωμένα.</div>
       <div class="row center" style="margin-top:10px">
-        <label class="btn">Αρχεία…<input type="file" id="fileIn" multiple accept=".pdf,.xlsx,.xls,.csv" hidden></label>
+        <label class="btn">Αρχεία…<input type="file" id="fileIn" multiple accept=".pdf,.xlsx,.xls,.csv,.zip" hidden></label>
         <label class="btn ghost">Φάκελος…<input type="file" id="dirIn" webkitdirectory multiple hidden></label>
       </div>
       <div class="prog" id="prog" style="display:none"><div class="bar"><i id="progBar"></i></div><span id="progTxt"></span></div>
@@ -659,10 +659,12 @@ function loadScript(src) {
 const LIBS = {
   pdf: 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js',
   pdfWorker: 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js',
-  xlsx: 'https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js'
+  xlsx: 'https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js',
+  zip: 'https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js'
 };
 async function needPdf() { if (!window.pdfjsLib) { await loadScript(LIBS.pdf); pdfjsLib.GlobalWorkerOptions.workerSrc = LIBS.pdfWorker; } }
 async function needXlsx() { if (!window.XLSX) await loadScript(LIBS.xlsx); }
+async function needZip() { if (!window.JSZip) await loadScript(LIBS.zip); }
 function openModal(title, html) { $('#mTitle').textContent = title; $('#mBody').innerHTML = html; $('#modal').classList.add('on'); }
 function closeModal() { $('#modal').classList.remove('on'); }
 
@@ -733,9 +735,42 @@ async function xlsxDocs(file) {
 }
 
 /* ---- queue building ---- */
-async function handleFiles(fileList) {
-  const files = [...fileList].filter(f => /\.(pdf|xlsx|xls|csv)$/i.test(f.name));
-  if (!files.length) { toast('Δεν βρέθηκαν PDF / Excel'); return; }
+const DOC_RX = /\.(pdf|xlsx|xls|csv)$/i;
+function withPath(f, path) { try { Object.defineProperty(f, 'webkitRelativePath', { value: path }); } catch (e) {} return f; }
+// .zip (e.g. a folder downloaded from Dropbox) → the PDF / Excel inside, keeping the folder path
+async function unzipDocs(zf) {
+  await needZip();
+  const z = await JSZip.loadAsync(zf);
+  const out = [];
+  const base = zf.webkitRelativePath ? zf.webkitRelativePath.replace(/\.zip$/i, '/') : zf.name.replace(/\.zip$/i, '/');
+  for (const e of Object.values(z.files)) {
+    if (e.dir || /(^|\/)(__MACOSX|\.)/.test(e.name)) continue;
+    const nm = e.name.split('/').pop();
+    if (DOC_RX.test(nm)) out.push(withPath(new File([await e.async('blob')], nm), base + e.name));
+    else if (/\.zip$/i.test(nm)) out.push(...await unzipDocs(withPath(new File([await e.async('blob')], nm), base + e.name)));
+  }
+  return out;
+}
+async function handleFiles(fileList, info) {
+  let all = [...fileList];
+  const zips = all.filter(f => /\.zip$/i.test(f.name));
+  if (zips.length) {
+    $('#prog').style.display = ''; $('#progTxt').textContent = 'Ανοίγω τα zip…';
+    for (const z of zips) {
+      try { all.push(...await unzipDocs(z)); } catch (e) { toast(`Το ${z.name} δεν ανοίγει`, 4000); }
+    }
+  }
+  const files = all.filter(f => DOC_RX.test(f.name));
+  if (!files.length) {
+    $('#prog').style.display = 'none';
+    const errs = info && info.errors || 0;
+    const seen = all.filter(f => !/\.zip$/i.test(f.name)).slice(0, 3).map(f => f.name).join(', ');
+    let msg = 'Δεν βρέθηκαν PDF / Excel';
+    if (errs) msg += ` — ${errs} αρχεία δεν άνοιξαν. Αν είναι «online-only» στο Dropbox, κάνε δεξί κλικ στον φάκελο → «Make available offline» και ξαναδοκίμασε (ή πάτα «Φάκελος…»).`;
+    else if (all.length) msg += ` (βρήκα ${all.length} άλλα αρχεία${seen ? ', π.χ. ' + seen : ''})`;
+    else if (info && info.dirs) msg += ' — ο φάκελος φαίνεται άδειος. Αν είναι στο Dropbox ως «online-only», κάνε τον «Make available offline» ή πάτα «Φάκελος…».';
+    toast(msg, 9000); return;
+  }
   $('#prog').style.display = ''; let done = 0, bad = 0;
   const upd = () => { $('#progBar').style.width = (100 * done / files.length) + '%'; $('#progTxt').textContent = `${done} / ${files.length}${bad ? ` · ${bad} δεν διαβάστηκαν` : ''}`; };
   upd();
@@ -1114,7 +1149,7 @@ function bindImport() {
   const drop = $('#drop');
   const dz = document.createElement('div');
   dz.id = 'dropAll';
-  dz.innerHTML = '<div><div class="big">Άφησε τα αρχεία εδώ</div><div>PDF / Excel ή ολόκληρους φακέλους (invoices, receipts, credit note…)</div></div>';
+  dz.innerHTML = '<div><div class="big">Άφησε τα αρχεία εδώ</div><div>PDF / Excel, ολόκληρους φακέλους ή .zip (π.χ. φάκελος κατεβασμένος από Dropbox)</div></div>';
   document.body.appendChild(dz);
   let depth = 0;
   const hasFiles = ev => ev.dataTransfer && [...(ev.dataTransfer.types || [])].includes('Files');
@@ -1135,14 +1170,21 @@ function bindImport() {
     const plain = [...ev.dataTransfer.files];
     go('imp');
     const files = [];
+    const info = { errors: 0, dirs: 0 };
     const walk = async (entry, path) => {
-      if (entry.isFile) await new Promise(r => entry.file(f => { try { Object.defineProperty(f, 'webkitRelativePath', { value: path + f.name }); } catch (e) {} files.push(f); r(); }, r));
-      else if (entry.isDirectory) { const rd = entry.createReader(); let batch; do { batch = await new Promise(r => rd.readEntries(r, () => r([]))); for (const e of batch) await walk(e, path + entry.name + '/'); } while (batch.length); }
+      if (entry.isFile) await new Promise(r => entry.file(f => { files.push(withPath(f, path + f.name)); r(); }, () => { info.errors++; r(); }));
+      else if (entry.isDirectory) {
+        info.dirs++;
+        const rd = entry.createReader(); let batch;
+        do { batch = await new Promise(r => rd.readEntries(r, () => { info.errors++; r([]); })); for (const e of batch) await walk(e, path + entry.name + '/'); } while (batch.length);
+      }
     };
     if (entries.length) {
       $('#prog').style.display = ''; $('#progTxt').textContent = 'Διαβάζω τους φακέλους…'; $('#progBar').style.width = '0%';
       for (const e of entries) await walk(e, '');
-      handleFiles(files);
+      // fallback: if the entry API gave nothing, use the plain file list
+      if (!files.length && plain.some(f => f.size > 0)) handleFiles(plain, info);
+      else handleFiles(files, info);
     } else handleFiles(plain);
   });
   $('#fileIn').onchange = e => { handleFiles(e.target.files); e.target.value = ''; };
