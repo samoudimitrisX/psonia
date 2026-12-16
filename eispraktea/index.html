@@ -1,0 +1,1707 @@
+<!DOCTYPE html>
+<html lang="el"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Εισπρακτέα — τιμολόγια, αποδείξεις, πιστωτικά</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>💶</text></svg>">
+<style>
+:root{--bg:#f4f5f7;--card:#fff;--ink:#1d2430;--mut:#6b7380;--line:#e3e6eb;--acc:#1f5f8b;--ok:#1d7a46;--okb:#e7f5ec;--warn:#a86400;--warnb:#fff4e0;--err:#b3261e;--errb:#fdecea;--info:#355f9a;--infob:#eaf1fb}
+*{box-sizing:border-box}
+body{margin:0;font:14px/1.45 system-ui,"Segoe UI",Roboto,Arial,sans-serif;background:var(--bg);color:var(--ink)}
+a{color:var(--acc)}
+.muted{color:var(--mut)}.small{font-size:12px}.num{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.top{position:sticky;top:0;z-index:20;background:#fff;border-bottom:1px solid var(--line);display:flex;align-items:center;gap:14px;padding:8px 16px;flex-wrap:wrap}
+.brand{font-size:16px;white-space:nowrap}
+#tabs{display:flex;gap:2px;flex-wrap:wrap}
+#tabs button{border:0;background:none;padding:8px 12px;border-radius:8px;font:inherit;cursor:pointer;color:var(--mut)}
+#tabs button.on{background:#e8eef4;color:var(--ink);font-weight:600}
+.pill{display:inline-block;min-width:18px;padding:0 6px;border-radius:9px;background:var(--acc);color:#fff;font-size:11px;text-align:center}
+.pill:empty{display:none}.pill.warn{background:var(--warn)}
+.sync{margin-left:auto;font-size:12px;color:var(--mut);cursor:pointer}
+main{padding:14px 16px;max-width:1500px;margin:0 auto}
+.tab{display:none}.tab.on{display:block}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px 16px;margin-bottom:14px}
+.card h3{margin:0 0 10px;font-size:15px}
+.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.row.center{justify-content:center}
+.sp{flex:1}
+.btn{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--acc);background:var(--acc);color:#fff;border-radius:8px;padding:7px 13px;font:inherit;cursor:pointer;white-space:nowrap}
+.btn.ghost{background:#fff;color:var(--acc)}.btn.ok{background:var(--ok);border-color:var(--ok)}.btn.danger{background:#fff;color:var(--err);border-color:#e7b3ae}
+.btn.sm{padding:3px 8px;font-size:12px}.btn:disabled{opacity:.5;cursor:default}
+input,select,textarea{font:inherit;border:1px solid #cdd3db;border-radius:7px;padding:6px 8px;background:#fff;color:var(--ink)}
+input:focus,select:focus,textarea:focus{outline:2px solid #b9d3ea;border-color:var(--acc)}
+label{display:inline-flex;align-items:center;gap:6px}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px;margin-bottom:14px}
+.kpi{background:#fff;border:1px solid var(--line);border-radius:12px;padding:12px 14px}
+.kpi .l{font-size:12px;color:var(--mut)}.kpi .v{font-size:21px;font-weight:700;margin-top:2px;font-variant-numeric:tabular-nums}
+.kpi.hl .v{color:var(--err)}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+@media(max-width:900px){.grid2{grid-template-columns:1fr}}
+.drop{border:2px dashed #b9c4d0;background:#fbfcfd;text-align:center;padding:26px}
+.drop.over{border-color:var(--acc);background:#eef5fb}
+.drop .big{font-size:18px;font-weight:600;margin-bottom:4px}
+.prog{margin-top:12px;display:flex;align-items:center;gap:10px;justify-content:center}
+.bar{width:320px;height:8px;background:#e3e6eb;border-radius:4px;overflow:hidden}.bar i{display:block;height:100%;width:0;background:var(--acc)}
+.chips{display:flex;gap:6px;flex-wrap:wrap}
+.chip{border:1px solid var(--line);background:#fff;border-radius:999px;padding:5px 11px;cursor:pointer;font-size:13px}
+.chip.on{background:var(--ink);color:#fff;border-color:var(--ink)}
+.qhead{margin-bottom:8px}
+.qgrid{display:grid;grid-template-columns:minmax(300px,420px) 1fr;gap:14px;align-items:start}
+@media(max-width:900px){.qgrid{grid-template-columns:1fr}}
+.qlist{background:#fff;border:1px solid var(--line);border-radius:12px;max-height:calc(100vh - 230px);overflow:auto}
+.qi{display:grid;grid-template-columns:auto 1fr auto;gap:2px 8px;padding:8px 10px;border-bottom:1px solid var(--line);cursor:pointer;align-items:center}
+.qi:hover{background:#f7f9fb}.qi.sel{background:#e8eef4}
+.qi .t{font-weight:600}.qi .c{grid-column:2/4;font-size:12px;color:var(--mut);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.dot{width:10px;height:10px;border-radius:50%;display:inline-block}
+.dot.ok{background:#2e9e5e}.dot.warn{background:#e0a020}.dot.err{background:#d64236}.dot.dup{background:#9aa3ad}
+.tp{font-size:11px;font-weight:700;border-radius:4px;padding:1px 5px;background:#e8eef4;color:var(--acc)}
+.tp.REC{background:#e7f5ec;color:var(--ok)}.tp.CN{background:#fdf0e3;color:#9a5200}.tp.VOID{background:#eee;color:#666;text-decoration:line-through}
+.qdetail{position:sticky;top:62px;max-height:calc(100vh - 80px);overflow:auto}
+.fgrid{display:grid;grid-template-columns:120px 1fr;gap:6px 10px;align-items:center;margin:10px 0}
+.fgrid input,.fgrid select{width:100%}
+.flag{border-radius:8px;padding:7px 10px;margin:5px 0;font-size:13px;display:flex;gap:8px;align-items:flex-start;flex-wrap:wrap}
+.flag.err{background:var(--errb);color:var(--err)}.flag.warn{background:var(--warnb);color:#7a4a00}.flag.info{background:var(--infob);color:var(--info)}.flag.ok{background:var(--okb);color:var(--ok)}
+.flag .acts{display:flex;gap:6px;flex-wrap:wrap;margin-left:auto}
+.alloc{width:100%;border-collapse:collapse;margin-top:6px}.alloc td,.alloc th{padding:4px 6px;border-bottom:1px solid var(--line);font-size:13px;text-align:left}
+.alloc input{width:100%}
+.raw{white-space:pre-wrap;font:12px/1.35 ui-monospace,Consolas,monospace;background:#f7f8fa;border:1px solid var(--line);border-radius:8px;padding:8px;max-height:260px;overflow:auto}
+.pdfv{width:100%;height:520px;border:1px solid var(--line);border-radius:8px}
+.tablewrap{overflow:auto;max-height:calc(100vh - 190px)}
+.tbl{width:100%;border-collapse:collapse}
+.tbl th{position:sticky;top:0;background:#f7f8fa;text-align:left;font-size:12px;color:var(--mut);font-weight:600;padding:7px 8px;border-bottom:1px solid var(--line);cursor:pointer;white-space:nowrap}
+.tbl td{padding:6px 8px;border-bottom:1px solid #eef0f3;vertical-align:top}
+.tbl tr:hover td{background:#fafbfc}
+.tbl tr.sub td{background:#f7f8fa;font-weight:600}
+.tbl tr.tot td{border-top:2px solid var(--ink);font-weight:700}
+.neg{color:var(--err)}.pos{color:var(--ok)}
+.filters{margin-bottom:10px}
+.report h2{margin:0 0 4px;font-size:18px}.report .meta{color:var(--mut);font-size:12px;margin-bottom:10px}
+.report .grp{margin:16px 0 4px;font-weight:700;font-size:14px;border-bottom:1px solid var(--line);padding-bottom:3px}
+.modal{position:fixed;inset:0;background:rgba(20,30,40,.45);display:none;z-index:50;align-items:flex-start;justify-content:center;padding:40px 12px;overflow:auto}
+.modal.on{display:flex}
+.mbox{background:#fff;border-radius:12px;max-width:880px;width:100%;padding:14px 18px;box-shadow:0 10px 40px rgba(0,0,0,.25)}
+.mhead{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px}
+.x{border:0;background:none;font-size:18px;cursor:pointer}
+.toast{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);background:#1d2430;color:#fff;padding:9px 16px;border-radius:9px;opacity:0;transition:.2s;z-index:60;pointer-events:none}
+.toast.on{opacity:1}
+.sugg{display:flex;gap:6px;flex-wrap:wrap;margin-top:4px}
+.sugg button{border:1px solid var(--line);background:#fff;border-radius:7px;padding:3px 8px;font-size:12px;cursor:pointer}
+.sugg button:hover{border-color:var(--acc)}
+.bar2{height:8px;background:#eef0f3;border-radius:4px;overflow:hidden;min-width:60px}.bar2 i{display:block;height:100%;background:var(--acc)}
+@media print{
+  .top,.noprint,#tabs{display:none!important}
+  body{background:#fff}main{padding:0;max-width:none}
+  .tab{display:none!important}#tab-rep{display:block!important}
+  .card{border:0;padding:0}
+  .tbl th{position:static}
+  .tablewrap{max-height:none;overflow:visible}
+  @page{size:A4;margin:12mm}
+}
+
+</style></head><body>
+<header class="top">
+  <div class="brand">💶 <b>Εισπρακτέα</b> <span class="muted small">τιμολόγια · αποδείξεις · πιστωτικά</span></div>
+  <nav id="tabs">
+    <button data-tab="dash" class="on">Πίνακας</button>
+    <button data-tab="imp">Εισαγωγή <span class="pill" id="qCount"></span></button>
+    <button data-tab="docs">Έγγραφα</button>
+    <button data-tab="cust">Πελάτες</button>
+    <button data-tab="proj">Έργα</button>
+    <button data-tab="rep">Αναφορές</button>
+    <button data-tab="todo">Εκκρεμότητες <span class="pill warn" id="tdCount"></span></button>
+    <button data-tab="set">⚙</button>
+  </nav>
+  <div class="sync" id="syncState" title="Συγχρονισμός Dropbox"></div>
+</header>
+
+<main>
+<!-- ============ DASHBOARD ============ -->
+<section id="tab-dash" class="tab on">
+  <div class="kpis" id="kpis"></div>
+  <div class="grid2">
+    <div class="card"><h3>Μεγαλύτερα υπόλοιπα πελατών</h3><div id="dashDebtors"></div></div>
+    <div class="card"><h3>Ενηλικίωση ανοιχτών τιμολογίων</h3><div id="dashAging"></div></div>
+  </div>
+  <div class="card" id="dashEmpty" style="display:none">
+    <h3>Ξεκίνα</h3>
+    <p>Πήγαινε στην <a href="#" onclick="go('imp');return false">Εισαγωγή</a> και φόρτωσε τα PDF / Excel (τιμολόγια, αποδείξεις, πιστωτικά — και ολόκληρους φακέλους). Θα σου βγάλει κάθε έγγραφο για έγκριση, με προτάσεις πελάτη και αντιστοίχισης.</p>
+  </div>
+</section>
+
+<!-- ============ IMPORT / REVIEW ============ -->
+<section id="tab-imp" class="tab">
+  <div class="card drop" id="drop">
+    <div class="dropin">
+      <div class="big">📥 Ρίξε εδώ PDF / Excel ή φακέλους</div>
+      <div class="muted">Τιμολόγια (INV), αποδείξεις είσπραξης (REC), πιστωτικά (CN) — όσα θες μαζί. Φάκελος «faulty» / «ακυρωμένα» → ακυρωμένα.</div>
+      <div class="row center" style="margin-top:10px">
+        <label class="btn">Αρχεία…<input type="file" id="fileIn" multiple accept=".pdf,.xlsx,.xls,.csv" hidden></label>
+        <label class="btn ghost">Φάκελος…<input type="file" id="dirIn" webkitdirectory multiple hidden></label>
+      </div>
+      <div class="prog" id="prog" style="display:none"><div class="bar"><i id="progBar"></i></div><span id="progTxt"></span></div>
+    </div>
+  </div>
+
+  <div id="queueWrap" style="display:none">
+    <div class="row qhead">
+      <div class="chips" id="qFilter"></div>
+      <div class="sp"></div>
+      <button class="btn ok" id="btnApproveOk">✓ Έγκριση όλων των «OK»</button>
+      <button class="btn ghost" id="btnClearQ" title="Άδειασε την ουρά">✕ Ουρά</button>
+    </div>
+    <div class="muted small" style="margin:-4px 0 8px">Πρώτα εγκρίνονται τα τιμολόγια, μετά πιστωτικά και αποδείξεις, ώστε οι αντιστοιχίσεις να βρίσκουν τα τιμολόγια. <b>Enter</b> = έγκριση, <b>→ / ←</b> = επόμενο / προηγούμενο, <b>Del</b> = παράλειψη.</div>
+    <div class="qgrid">
+      <div class="qlist" id="qList"></div>
+      <div class="qdetail card" id="qDetail"></div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ DOCUMENTS ============ -->
+<section id="tab-docs" class="tab">
+  <div class="card">
+    <div class="row filters">
+      <select id="dType"><option value="">Όλα τα είδη</option><option value="INV">Τιμολόγια</option><option value="CN">Πιστωτικά</option><option value="REC">Αποδείξεις</option><option value="VOID">Ακυρωμένα</option></select>
+      <input id="dSearch" placeholder="Αναζήτηση: αριθμός, πελάτης, έργο, ποσό…" style="flex:1;min-width:220px">
+      <input type="date" id="dFrom"> <input type="date" id="dTo">
+      <select id="dStatus"><option value="">Όλες οι καταστάσεις</option><option value="open">Ανοιχτά τιμολόγια</option><option value="paid">Εξοφλημένα</option><option value="unalloc">Αταίριαστες αποδ./πιστ.</option></select>
+      <button class="btn ghost" id="dExport">⬇ Excel</button>
+    </div>
+    <div class="tablewrap"><table class="tbl" id="docsTbl"></table></div>
+  </div>
+</section>
+
+<!-- ============ CUSTOMERS ============ -->
+<section id="tab-cust" class="tab">
+  <div class="card">
+    <div class="row filters"><input id="cSearch" placeholder="Αναζήτηση πελάτη…" style="flex:1">
+      <label class="small"><input type="checkbox" id="cOnlyOpen"> μόνο με υπόλοιπο</label>
+      <button class="btn ghost" id="cDupes">🔎 Πιθανά διπλά ονόματα</button></div>
+    <div class="tablewrap"><table class="tbl" id="custTbl"></table></div>
+  </div>
+</section>
+
+<!-- ============ PROJECTS ============ -->
+<section id="tab-proj" class="tab">
+  <div class="card">
+    <div class="row filters"><input id="pSearch" placeholder="Αναζήτηση έργου…" style="flex:1">
+      <label class="small"><input type="checkbox" id="pOnlyOpen"> μόνο με υπόλοιπο</label></div>
+    <div class="tablewrap"><table class="tbl" id="projTbl"></table></div>
+  </div>
+</section>
+
+<!-- ============ REPORTS ============ -->
+<section id="tab-rep" class="tab">
+  <div class="card noprint">
+    <div class="row filters wrap">
+      <label>Ανά <select id="rBy"><option value="cust">Πελάτη</option><option value="proj">Έργο</option></select></label>
+      <label>Μορφή <select id="rKind">
+        <option value="sum">Summary</option><option value="det">Αναλυτικό (καρτέλα)</option>
+        <option value="open">Ανοιχτά τιμολόγια</option><option value="aging">Ενηλικίωση</option></select></label>
+      <label>Περίοδος <select id="rPreset"></select></label>
+      <input type="date" id="rFrom"> – <input type="date" id="rTo">
+      <input id="rFilter" list="rFilterList" placeholder="Όλοι οι πελάτες / έργα" style="min-width:240px"><datalist id="rFilterList"></datalist>
+      <label class="small"><input type="checkbox" id="rHideZero" checked> χωρίς μηδενικά</label>
+      <div class="sp"></div>
+      <button class="btn" id="rXlsx">⬇ Excel</button>
+      <button class="btn ghost" id="rPdf">🖨 PDF</button>
+    </div>
+  </div>
+  <div class="card report" id="repOut"></div>
+</section>
+
+<!-- ============ TODO ============ -->
+<section id="tab-todo" class="tab">
+  <div class="card"><h3>Αποδείξεις / πιστωτικά που δεν έχουν μοιραστεί πλήρως σε τιμολόγια</h3><div id="todoUnalloc"></div></div>
+  <div class="card"><h3>Τιμολόγια με αρνητικό υπόλοιπο (πληρώθηκαν παραπάνω)</h3><div id="todoOver"></div></div>
+  <div class="card"><h3>Πελάτες που μοιάζουν</h3><div id="todoDupes"></div></div>
+</section>
+
+<!-- ============ SETTINGS ============ -->
+<section id="tab-set" class="tab">
+  <div class="card">
+    <h3>Dropbox</h3>
+    <div id="dbxBox"></div>
+  </div>
+  <div class="card">
+    <h3>Αντίγραφο / μεταφορά</h3>
+    <div class="row"><button class="btn" id="bkExport">⬇ Αντίγραφο (JSON)</button>
+      <label class="btn ghost">⬆ Επαναφορά…<input type="file" id="bkImport" accept=".json" hidden></label>
+      <div class="sp"></div>
+      <button class="btn danger" id="wipe">Διαγραφή όλων των δεδομένων</button></div>
+    <p class="muted small" id="dataStats"></p>
+  </div>
+  <div class="card">
+    <h3>Η εταιρεία μου</h3>
+    <div class="row"><label>Επωνυμία <input id="ownName"></label><label>ΑΦΜ <input id="ownVat"></label></div>
+    <p class="muted small">Το δικό σου ΑΦΜ αγνοείται όταν ψάχνει το ΑΦΜ του πελάτη μέσα στα έγγραφα.</p>
+  </div>
+</section>
+</main>
+
+<div class="modal" id="modal"><div class="mbox"><div class="mhead"><b id="mTitle"></b><button class="x" onclick="closeModal()">✕</button></div><div id="mBody"></div></div></div>
+<div class="toast" id="toast"></div>
+<datalist id="custList"></datalist>
+<datalist id="projList"></datalist>
+
+<script>
+/* ===== Document parser: invoices (INV), receipts (REC), credit notes (CN) =====
+   Input: array of text lines (pdf.js rows / Excel rows) + file name.
+   Output: {type,no,date,customer,vat,total,vatAmt,net,projects[],refs[],settled[],lines[],issues[]} */
+const OWN_VAT = '10414450K';
+function parseAmt(s) {
+  if (s == null) return null;
+  s = String(s).replace(/[€\s]|EUR/gi, '');
+  if (!s) return null;
+  if (!/\d/.test(s)) return null;
+  // 2.380,00  |  2,380.00  |  1250  |  1,071  | 300,5
+  const lc = s.lastIndexOf(','), ld = s.lastIndexOf('.');
+  if (lc >= 0 && ld >= 0) {
+    if (lc > ld) s = s.replace(/\./g, '').replace(',', '.');
+    else s = s.replace(/,/g, '');
+  } else if (lc >= 0) {
+    s = /,\d{1,2}$/.test(s) ? s.replace(',', '.') : s.replace(/,/g, '');
+  } else if (ld >= 0) {
+    if (!/\.\d{1,2}$/.test(s)) s = s.replace(/\./g, '');
+  }
+  const v = parseFloat(s);
+  return isFinite(v) ? Math.round(v * 100) / 100 : null;
+}
+const AMT = '(?:€\\s*)?(?:\\d{1,3}(?:[.,]\\d{3})+(?:[.,]\\d{1,2})?|\\d+(?:[.,]\\d{1,2})?)(?!\\d)(?:\\s*€)?';
+function normNo(prefix, digits) {
+  let d = String(digits);
+  const m = d.match(/^(\d{2})(0{2,})(\d+)$/);     // REC2600000954 → 954
+  if (prefix === 'REC' && m && d.length >= 9) d = m[3];
+  d = d.replace(/^0+/, '') || '0';
+  return prefix + d;
+}
+function isoDate(d, m, y) {
+  y = +y; if (y < 100) y += 2000;
+  d = +d; m = +m;
+  if (m > 12 && d <= 12) [d, m] = [m, d];
+  if (!(d >= 1 && d <= 31 && m >= 1 && m <= 12 && y > 2000 && y < 2100)) return null;
+  return `${y}-${String(m).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
+}
+function fromFileName(name) {
+  const base = String(name || '').split(/[\\/]/).pop().replace(/\.(pdf|xlsx?|csv)$/i, '');
+  const r = {};
+  const m = base.match(/^\s*(INV|REC|CN)\s*0*(\d+)/i);
+  if (m) { r.type = m[1].toUpperCase(); r.no = normNo(r.type, m[2]); }
+  r.projects = [...base.matchAll(/\b([PS])\s?(\d{3,4})\b/g)].map(x => x[1].toUpperCase() + x[2]);
+  r.refs = r.type && r.type !== 'INV' ? [...base.matchAll(/INV\s*0*(\d{2,5})/gi)].map(x => 'INV' + x[1].replace(/^0+/, '')) : [];
+  // project title: text after the first P-code inside the parentheses
+  const pm = base.match(/\b[PS]\d{3,4}\s*[-–]?\s*([^()\[\]]+?)\s*[)\]]?\s*$/) || base.match(/\b[PS]\d{3,4}\s*[-–]?\s*([^()\[\]]+)/);
+  if (pm) r.projectTitle = pm[1].replace(/^[\s,&]*(?:[PS]\d{3,4}[\s,&]*)*/, '').replace(/\s+/g, ' ').replace(/[\s)\-–]+$/, '').trim();
+  const tag = base.match(/\[([^\]]+)\]/); if (tag) r.tag = tag[1];
+  const paren = base.match(/\(([^)]*)\)/); r.hint = paren ? paren[1].trim() : base.replace(/^\s*(INV|REC|CN)\s*\d+\s*[-–]?\s*/i, '').trim();
+  return r;
+}
+function cleanName(s) {
+  return String(s || '').replace(/\s{2,}.*$/, '').replace(/^[\s:.\-–]+|[\s,.;:–-]+$/g, '').replace(/\s+/g, ' ').trim();
+}
+function parseDoc(lines, fileName, folderPath) {
+  lines = lines.map(l => String(l).replace(/ /g, ' ').replace(/[ \t]+$/,'')).filter(l => l.trim());
+  const text = lines.join('\n');
+  const fn = fromFileName(fileName);
+  const r = { type: null, no: null, date: null, customer: '', vat: '', total: null, vatAmt: null, net: null,
+              projects: [], refs: [], settled: [], lines: [], issues: [], format: '', file: fileName || '', void: false };
+  const has = re => re.test(text);
+  // --- type / format
+  if (has(/Invoice No\s*:-|Credit Note No\s*:-|Receipt\s+No\s*:\s*REC/)) r.format = 'erp';
+  else if (has(/^(?:RECEIPT|INVOICE|CREDIT\s*NOTE)\s*:\s*(?:REC|INV|CN)/m)) r.format = 'en';
+  else r.format = 'gr';
+  if (has(/ΠΙΣΤΩΤΙΚ|Credit Note No|Sales Returns|^CREDIT\s*NOTE\s*:?\s*(?:CN.*)?$/im)) r.type = 'CN';
+  else if (has(/ΑΠΟΔΕΙΞΗ\s+ΕΙΣΠΡΑΞΗΣ|Receipt\s+No|Receipt Number|^RECEIPT\s*(?::.*)?$/m)) r.type = 'REC';
+  else if (has(/ΤΙΜΟΛΟΓΙΟ|Invoice No|Invoice Number|^INVOICE\s*(?::.*)?$/m)) r.type = 'INV';
+  if (fn.type && r.type && fn.type !== r.type) r.issues.push({ k: 'type', t: `Το αρχείο λέει ${fn.type} αλλά το περιεχόμενο ${r.type}` });
+  r.type = r.type || fn.type || null;
+  // --- number
+  let m = text.match(/(?:Αρ[\s.]*(?:[Α-Ωα-ωά-ώ]+[\s.]*)?|(?:Receipt|Invoice|Credit Note)\s+Number)\s*:\s*(INV|REC|CN)\s*0*(\d+)/i)
+       || text.match(/(?:Invoice|Credit Note) No\s*:-\s*(INV|CN)\s*(\d+)/i)
+       || text.match(/Receipt\s+No\s*:\s*(REC)\s*(\d+)/i)
+       || text.match(/^(?:RECEIPT|INVOICE|CREDIT\s*NOTE)\s*:\s*(REC|INV|CN)\s*0*(\d+)/im);
+  if (m) r.no = normNo(m[1].toUpperCase(), m[2]);
+  if (fn.no && r.no && fn.no !== r.no) r.issues.push({ k: 'no', t: `Αριθμός στο αρχείο ${fn.no}, μέσα στο έγγραφο ${r.no}` });
+  if (!r.no && fn.no) { r.no = fn.no; r.issues.push({ k: 'no', t: 'Ο αριθμός πάρθηκε από το όνομα του αρχείου' }); }
+  if (r.no && !r.type) r.type = r.no.replace(/\d+/g, '');
+  // --- date
+  m = text.match(/(?:Ημερομηνία|^Date)\s*:\s*(\d{1,2})\s*[-\/.]\s*(\d{1,2})\s*[-\/.]\s*(\d{2,4})/)
+   || text.match(/(?:Document|Receipt) Date\s*:-?\s*(\d{1,2})\/(\d{1,2})\/(\d{2,4})/)
+   || text.match(/^DATE\s*:\s*(\d{1,2})[\/.-](\d{1,2})[\/.-](\d{2,4})/im);
+  if (m) r.date = isoDate(m[1], m[2], m[3]);
+  if (!r.date) { const q = text.match(/(?:Ημερομηνία|Date)\s*:?-?\s*(\d{4})-(\d{1,2})-(\d{1,2})/i); if (q) r.date = isoDate(q[3], q[2], q[1]); }
+  // --- customer + VAT
+  if (r.format === 'gr') {
+    const i = lines.findIndex(l => /Όνομα(?:\s+[Α-Ωα-ωά-ώ]+)?\s*:|Company Name\s*:/i.test(l));
+    if (i >= 0) {
+      let c = lines[i].replace(/^.*?(?:Όνομα(?:\s+[Α-Ωα-ωά-ώ]+)?|Company Name)\s*:\s*/i, '');
+      const nx = lines[i + 1] || '';
+      if (c && nx && !/Α\.?Φ\.?Μ|VAT|Διεύθυνση|Address|Τηλ|ΠΕΡΙΓΡΑΦΗ|ΠΟΣΟ|DESCRIPTION|ΣΥΝΟΛΟ/i.test(nx) && nx.length < 40 && /^[A-ZΑ-Ω.&\s-]+$/.test(nx.trim())) c += ' ' + nx.trim();
+      r.customer = cleanName(c);
+    }
+    m = text.match(/Α\.?Φ\.?Μ\.?\s*\(VAT\)\s*:\s*([0-9]{8}\s?[A-ZΑ-Ω])/);
+    if (m) r.vat = m[1].replace(/\s/g, '').replace(/[Α-Ω]/g, ch => ({Α:'A',Β:'B',Ε:'E',Ζ:'Z',Η:'H',Ι:'I',Κ:'K',Μ:'M',Ν:'N',Ο:'O',Ρ:'P',Τ:'T',Υ:'Y',Χ:'X'}[ch] || ch));
+  } else if (r.format === 'en') {
+    m = text.match(/Customer\s*:\s*(.+)/i);
+    if (m) r.customer = cleanName(m[1].replace(/CYSTATIKA.*$/i, ''));
+    if (!r.customer) {
+      const k = lines.findIndex(l => /^Bill to\b/i.test(l.trim()));
+      if (k >= 0 && lines[k + 1]) r.customer = cleanName(lines[k + 1].replace(/CYSTATIKA.*$/i, ''));
+    }
+    const vv = [...text.matchAll(/V\.?A\.?T\.?\s*:?\s*(?:CY)?([0-9]{8}[A-Z])/g)].map(x => x[1]).filter(v => v !== OWN_VAT);
+    if (vv.length) r.vat = vv[0];
+  } else {
+    m = text.match(/Received From\s*:\s*(.+)/i);
+    if (m) r.customer = cleanName(m[1]);
+    if (!r.customer) {
+      const i = lines.map(l => l.trim()).lastIndexOf(lines.find(l => /^On Behalf Of/.test(l.trim())) || '#');
+      const last = lines.filter(l => /CYSTATIKA L\.L\.C\s{2,}\S/.test(l)).pop();
+      if (last) r.customer = cleanName(last.replace(/^.*CYSTATIKA L\.L\.C\s{2,}/, ''));
+    }
+    if (!r.customer) {   // name line right after the e-mail line of the header
+      const k = lines.findIndex(l => /Email\s*:\s*info@cystati/i.test(l));
+      if (k >= 0 && lines[k + 1]) r.customer = cleanName(lines[k + 1]);
+    }
+    const vm = [...text.matchAll(/VAT\s*:?\s*([0-9]{8}[A-Z])/g)].map(x => x[1]).filter(v => v !== OWN_VAT);
+    if (vm.length) r.vat = vm[0];
+  }
+  // --- amounts
+  if (r.format === 'erp') {
+    m = text.match(/Total Amount\s+(-?[\d.,]+)/i); if (m) r.total = parseAmt(m[1]);
+    m = text.match(/Vat Amount\s+(-?[\d.,]+)/i); if (m) r.vatAmt = parseAmt(m[1]);
+    if (r.type === 'REC') {
+      m = text.match(/(?:The sum of\s*:\s*)?EUR\s+([\d.,]+)/i); if (m) r.total = parseAmt(m[1]);
+      for (const l of lines) {
+        const s = l.match(/INV0*(\d+)\s+(\d{1,2}\/\d{1,2}\/\d{2,4})\s+([\d.,]+)\s+([\d.,]+)\s*(.*)$/);
+        if (s) r.settled.push({ inv: 'INV' + s[1], invTotal: parseAmt(s[3]), amount: parseAmt(s[4]), note: s[5].trim() });
+      }
+    }
+  } else if (r.format === 'en') {
+    m = text.match(/^TOTAL\s+(?:€\s*)?([\d.,]+)\s*€?/im); if (m) r.total = parseAmt(m[1]);
+    m = text.match(/^VAT\b.*?([\d.,]+)\s*€?\s*$/im); r.vatAmt = m ? parseAmt(m[1]) : 0;
+    if (/11Β/.test((text.match(/^VAT\b.*$/im) || [''])[0])) r.vatAmt = parseAmt(((text.match(/^VAT\b.*$/im)[0]).replace(/11Β/, '').match(/([\d.,]+)\s*€?\s*$/) || [0, 0])[1]);
+  } else {
+    const iT = lines.findIndex(l => /ΣΥΝΟΛΟ|^\s*TOTAL\b/.test(l));
+    if (iT >= 0) {
+      const same = lines[iT].replace(/ΣΥΝΟΛΟ|TOTAL/, ' ').match(new RegExp('(' + AMT + ')'));
+      if (same) r.total = parseAmt(same[1]);
+      else {
+        for (const j of [iT - 1, iT + 1, iT - 2]) {
+          const L = (lines[j] || '').trim();
+          if (/^€?\s*[\d.,]+\s*€?$/.test(L)) { r.total = parseAmt(L); break; }
+        }
+      }
+    }
+    const vl = lines.find(l => /ΦΠΑ|^\s*VAT\b/.test(l));
+    if (vl) {
+      const nums = vl.replace(/11Β|άρθρου\s*\d+\w?/g, '').match(/[\d.,]+%?/g) || [];
+      const vals = nums.filter(x => !/%$/.test(x)).map(parseAmt).filter(v => v != null);
+      r.vatAmt = vals.length ? vals[vals.length - 1] : 0;
+      const rate = (vl.match(/(\d{1,2})\s*%/) || [])[1];
+      if (rate) r.vatRate = +rate;
+    } else r.vatAmt = 0;
+  }
+  if (r.total != null && r.vatAmt != null) r.net = Math.round((r.total - r.vatAmt) * 100) / 100;
+  // --- description lines (old format)
+  if (r.format === 'gr') {
+    const a = lines.findIndex(l => /ΠΕΡΙΓΡΑΦΗ|^DESCRIPTION/i.test(l));
+    const b = lines.findIndex((l, k) => k > a && /ΦΠΑ|ΣΥΝΟΛΟ|^\s*(?:TOTAL|VAT)\b/.test(l));
+    if (a >= 0) for (const l of lines.slice(a + 1, b > a ? b : a + 12)) {
+      if (/^€$|^\s*€?[\d.,]+\s*€?$/.test(l.trim()) && !/[A-Za-zΑ-Ωα-ω]/.test(l)) continue;
+      const mm = l.match(new RegExp('^(.*?)\\s+(' + AMT + ')\\s*$'));
+      if (mm && /[A-Za-zΑ-Ωα-ω]/.test(mm[1])) r.lines.push({ d: mm[1].trim(), a: parseAmt(mm[2]) });
+      else if (r.lines.length && /[A-Za-zΑ-Ωα-ω(]/.test(l)) r.lines[r.lines.length - 1].d += ' ' + l.trim();
+      else if (/[A-Za-zΑ-Ωα-ω]/.test(l)) r.lines.push({ d: l.trim(), a: null });
+    }
+  } else {
+    const d = text.match(/Description[\s\S]*?\n([\s\S]*?)\nV\.\s*A\.\s*T\./);
+    if (d) r.lines = d[1].split('\n').filter(x => !/^%|^\s*Amount/.test(x)).map(x => ({ d: x.replace(/\s+[\d.,\s]+$/, '').trim(), a: null })).filter(x => x.d);
+    if (r.format === 'en') {
+      const i = lines.findIndex(l => /^Description\s+Amount/i.test(l)), j = lines.findIndex(l => /^(?:TOTAL|Subtotal)/i.test(l));
+      if (i >= 0) r.lines = lines.slice(i + 1, j > i ? j : i + 6).map(l => { const q = l.match(/^(.*?)\s+(?:€\s*)?([\d.,]+)\s*€?\s*$/); return q ? { d: q[1], a: parseAmt(q[2]) } : { d: l, a: null }; });
+    }
+  }
+  // --- projects
+  const body = lines.filter(l => !/IBAN|Account|SWIFT|Registration|Tax No|VAT No|Α\.Φ\.Μ\. 1041/i.test(l)).join('\n');
+  const pj = new Set([...body.matchAll(/\b([PS])\s?(\d{3,4})\b/g)].map(x => x[1] + x[2]));
+  m = text.match(/Project\s*:\s*([PS]\d{3,4})/); if (m) pj.add(m[1]);
+  fn.projects.forEach(p => pj.add(p));
+  r.projects = [...pj];
+  m = text.match(/Project\s*:\s*[PS]\d{3,4}\s*(.+)/); r.projectTitle = (m && m[1].trim()) || fn.projectTitle || '';
+  // --- invoice references (receipts / credit notes)
+  if (r.type !== 'INV') {
+    const refs = new Set([...body.matchAll(/INV\s*0*(\d{2,5})\b/gi)].map(x => 'INV' + x[1]));
+    (fn.refs || []).forEach(x => refs.add(x));
+    r.settled.forEach(s => refs.add(s.inv));
+    r.refs = [...refs];
+  }
+  r.hint = fn.hint || '';
+  if (fn.tag) r.tag = fn.tag;
+  if (/faulty|ακυρ|άκυρ|void|cancel/i.test(folderPath || '') || /ΑΚΥΡΩ/i.test(text)) { r.void = true; }
+  // --- checks
+  if (!r.type) r.issues.push({ k: 'type', t: 'Δεν αναγνωρίστηκε το είδος (τιμολόγιο / απόδειξη / πιστωτικό)' });
+  if (!r.no) r.issues.push({ k: 'no', t: 'Λείπει ο αριθμός' });
+  if (!r.date) r.issues.push({ k: 'date', t: 'Λείπει η ημερομηνία' });
+  if (r.total == null) r.issues.push({ k: 'total', t: 'Δεν βρέθηκε το σύνολο' });
+  if (!r.customer) r.issues.push({ k: 'customer', t: 'Λείπει ο πελάτης' });
+  if (r.format === 'gr' && r.lines.length && r.total != null) {
+    const s = r.lines.reduce((a, x) => a + (x.a || 0), 0);
+    if (s > 0 && Math.abs(s + (r.vatAmt || 0) - r.total) > 0.01 && Math.abs(s - r.total) > 0.01)
+      r.issues.push({ k: 'sum', t: `Οι γραμμές κάνουν ${s.toFixed(2)} αλλά το σύνολο είναι ${r.total.toFixed(2)}` });
+  }
+  if (r.type === 'REC' && r.settled.length) {
+    const s = r.settled.reduce((a, x) => a + (x.amount || 0), 0);
+    if (r.total != null && Math.abs(s - r.total) > 0.01) r.issues.push({ k: 'sum', t: `Εξοφλήσεις ${s.toFixed(2)} ≠ ποσό απόδειξης ${r.total.toFixed(2)}` });
+  }
+  if (r.total === 0) r.issues.push({ k: 'zero', t: 'Μηδενικό ποσό' });
+  return r;
+}
+
+
+/* ================= core: state, storage, helpers ================= */
+const APP_VER = '1.0';
+const $ = s => document.querySelector(s);
+const $$ = s => [...document.querySelectorAll(s)];
+const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
+const r2 = v => Math.round((+v || 0) * 100) / 100;
+const fmt = v => (v == null || v === '' || isNaN(v)) ? '' : (+v).toLocaleString('el-GR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+const fmtE = v => (v == null || isNaN(v)) ? '' : '€' + fmt(v);
+const dGR = iso => iso ? iso.slice(8, 10) + '/' + iso.slice(5, 7) + '/' + iso.slice(0, 4) : '';
+const today = () => new Date().toISOString().slice(0, 10);
+const docKey = d => d.type + '|' + d.no;
+const noNum = no => parseInt(String(no || '').replace(/\D/g, '')) || 0;
+const TYPE_GR = { INV: 'Τιμολόγιο', REC: 'Απόδειξη', CN: 'Πιστωτικό' };
+
+let S = {                 // persisted state
+  v: 1, _modified: 0,
+  customers: {},          // id → {id,name,vat,aliases[],note}
+  projects: {},           // code → {code,title,customerId,fee}
+  docs: {},               // id → document
+  allocs: [],             // {id,from,to,amount,basis}
+  queue: [],              // pending imports
+  settings: { ownName: 'CYSTATIKA L.L.C', ownVat: '10414450K' },
+  dbx: null
+};
+
+/* ---- IndexedDB key/value ---- */
+const IDB = {
+  db: null,
+  open() {
+    return new Promise((res, rej) => {
+      const q = indexedDB.open('eispraktea', 1);
+      q.onupgradeneeded = () => q.result.createObjectStore('kv');
+      q.onsuccess = () => { this.db = q.result; res(); };
+      q.onerror = () => rej(q.error);
+    });
+  },
+  get(k) { return new Promise((res, rej) => { const t = this.db.transaction('kv').objectStore('kv').get(k); t.onsuccess = () => res(t.result); t.onerror = () => rej(t.error); }); },
+  set(k, v) { return new Promise((res, rej) => { const t = this.db.transaction('kv', 'readwrite'); t.objectStore('kv').put(v, k); t.oncomplete = () => res(); t.onerror = () => rej(t.error); }); }
+};
+let _saveT = null;
+function save(now) {
+  S._modified = Date.now();
+  clearTimeout(_saveT);
+  const run = async () => { try { await IDB.set('state', JSON.parse(JSON.stringify(S))); } catch (e) { console.error(e); toast('Αποτυχία αποθήκευσης: ' + e.message); } schedulePush(); };
+  if (now) return run();
+  _saveT = setTimeout(run, 300);
+}
+async function load() {
+  await IDB.open();
+  const s = await IDB.get('state');
+  if (s) S = Object.assign(S, s);
+  S.settings = Object.assign({ ownName: 'CYSTATIKA L.L.C', ownVat: '10414450K' }, S.settings || {});
+}
+function toast(t, ms) {
+  const el = $('#toast'); el.textContent = t; el.classList.add('on');
+  clearTimeout(el._t); el._t = setTimeout(() => el.classList.remove('on'), ms || 2200);
+}
+
+/* ---- name normalisation & similarity ---- */
+const GR2L = { α: 'a', β: 'v', γ: 'g', δ: 'd', ε: 'e', ζ: 'z', η: 'i', θ: 'th', ι: 'i', κ: 'k', λ: 'l', μ: 'm', ν: 'n', ξ: 'x', ο: 'o', π: 'p', ρ: 'r', σ: 's', ς: 's', τ: 't', υ: 'y', φ: 'f', χ: 'ch', ψ: 'ps', ω: 'o' };
+const LEGAL = /\b(ltd|limited|llc|l l c|lc|co|company|inc|plc|ltdl|epe|ltd\.?|ae|ike|oe|ee|ltdcy|cyprus|kypros|ltd)\b/g;
+function normName(s) {
+  let t = String(s || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '');
+  t = t.replace(/[α-ως]/g, c => GR2L[c] || c);
+  t = t.replace(/&/g, ' and ').replace(/[^a-z0-9 ]+/g, ' ');
+  t = t.replace(/\b([a-z])\s(?=[a-z]\b)/g, '$1');        // "l l c" → "llc", spaced letters
+  t = t.replace(LEGAL, ' ').replace(/\s+/g, ' ').trim();
+  return t;
+}
+function bigrams(s) { const a = []; s = ' ' + s + ' '; for (let i = 0; i < s.length - 1; i++) a.push(s.slice(i, i + 2)); return a; }
+function similarity(a, b) {
+  a = normName(a); b = normName(b);
+  if (!a || !b) return 0;
+  if (a === b) return 1;
+  const A = a.replace(/ /g, ''), B = b.replace(/ /g, '');
+  if (A === B) return 0.99;
+  if (A.length > 4 && B.length > 4 && (A.includes(B) || B.includes(A))) return 0.9;
+  const x = bigrams(a), y = bigrams(b); const m = new Map();
+  x.forEach(g => m.set(g, (m.get(g) || 0) + 1));
+  let inter = 0; y.forEach(g => { const c = m.get(g); if (c) { inter++; m.set(g, c - 1); } });
+  const dice = 2 * inter / (x.length + y.length);
+  const ta = new Set(a.split(' ').filter(w => w.length > 2)), tb = new Set(b.split(' ').filter(w => w.length > 2));
+  let ti = 0; ta.forEach(w => { if (tb.has(w)) ti++; });
+  const tok = ta.size && tb.size ? ti / Math.min(ta.size, tb.size) : 0;
+  return Math.max(dice, tok * 0.92);
+}
+function custByName(name) {
+  const n = normName(name); if (!n) return null;
+  for (const c of Object.values(S.customers)) {
+    if (normName(c.name) === n) return c;
+    if ((c.aliases || []).some(a => normName(a) === n)) return c;
+  }
+  return null;
+}
+function custByVat(vat) {
+  if (!vat || vat.length < 8) return null;
+  return Object.values(S.customers).find(c => c.vat && c.vat === vat) || null;
+}
+function custCandidates(name, n) {
+  const out = [];
+  for (const c of Object.values(S.customers)) {
+    let s = similarity(name, c.name);
+    for (const a of c.aliases || []) s = Math.max(s, similarity(name, a));
+    if (s >= 0.55) out.push({ c, s });
+  }
+  return out.sort((a, b) => b.s - a.s).slice(0, n || 4);
+}
+function addCustomer(name, vat) {
+  const c = { id: uid(), name: name.trim(), vat: vat || '', aliases: [], note: '' };
+  S.customers[c.id] = c; return c;
+}
+function addAlias(c, name) {
+  if (!name || normName(name) === normName(c.name)) return;
+  c.aliases = c.aliases || [];
+  if (!c.aliases.some(a => normName(a) === normName(name))) c.aliases.push(name.trim());
+}
+const custName = id => (S.customers[id] && S.customers[id].name) || '—';
+
+/* ---- documents, allocations, balances ---- */
+const docsArr = () => Object.values(S.docs);
+function findDoc(type, no) { return docsArr().find(d => d.type === type && d.no === no) || null; }
+function allocsTo(id) { return S.allocs.filter(a => a.to === id); }
+function allocsFrom(id) { return S.allocs.filter(a => a.from === id); }
+function invPaid(inv, upto) {   // receipts + credits applied to an invoice (optionally up to a date)
+  let p = 0, c = 0;
+  for (const a of allocsTo(inv.id)) {
+    const f = S.docs[a.from]; if (!f || f.void) continue;
+    if (upto && f.date > upto) continue;
+    if (f.type === 'CN') c += a.amount; else p += a.amount;
+  }
+  return { rec: r2(p), cn: r2(c), open: r2((inv.total || 0) - p - c) };
+}
+function docUnalloc(d) { return r2((d.total || 0) - allocsFrom(d.id).reduce((s, a) => s + a.amount, 0)); }
+function openInvoices(custId) {
+  return docsArr().filter(d => d.type === 'INV' && !d.void && (!custId || d.customerId === custId))
+    .map(d => ({ d, open: invPaid(d).open })).filter(x => x.open > 0.009);
+}
+/* split of a document's amount over projects: [{p, amount}] */
+function projSplit(d) {
+  const tot = d.total || 0;
+  if (d.split && d.split.length) {
+    const s = d.split.reduce((a, x) => a + x.amount, 0);
+    if (Math.abs(s - tot) < 0.02) return d.split;
+  }
+  const ps = d.projects || [];
+  if (ps.length <= 1) return [{ p: ps[0] || '', amount: tot }];
+  // by description lines that carry one project code + an amount
+  const by = {}; let sum = 0;
+  for (const l of d.lines || []) {
+    const codes = (l.d.match(/\b[PS]\d{3,4}\b/g) || []).filter(c => ps.includes(c));
+    if (codes.length === 1 && l.a) { by[codes[0]] = (by[codes[0]] || 0) + l.a; sum += l.a; }
+  }
+  if (sum > 0 && Object.keys(by).length > 1) {
+    const k = tot / sum;
+    const out = Object.entries(by).map(([p, a]) => ({ p, amount: r2(a * k) }));
+    const diff = r2(tot - out.reduce((s, x) => s + x.amount, 0)); out[0].amount = r2(out[0].amount + diff);
+    return out;
+  }
+  return [{ p: ps[0], amount: tot }];
+}
+/* project share of a receipt / credit note: through its allocations, remainder to its own project */
+function flowSplit(d) {
+  const out = {};
+  for (const a of allocsFrom(d.id)) {
+    const inv = S.docs[a.to]; if (!inv) continue;
+    const sp = projSplit(inv), t = inv.total || 1;
+    sp.forEach(x => { out[x.p] = (out[x.p] || 0) + a.amount * x.amount / t; });
+  }
+  const rest = docUnalloc(d);
+  if (Math.abs(rest) > 0.009) { const p = (d.projects || [])[0] || ''; out[p] = (out[p] || 0) + rest; }
+  return Object.entries(out).map(([p, amount]) => ({ p, amount: r2(amount) }));
+}
+function ensureProject(code, title, custId) {
+  if (!code) return null;
+  let p = S.projects[code];
+  if (!p) p = S.projects[code] = { code, title: title || '', customerId: custId || '', fee: null };
+  else {
+    if (!p.title && title) p.title = title;
+    if (!p.customerId && custId) p.customerId = custId;
+  }
+  return p;
+}
+function refreshLists() {
+  $('#custList').innerHTML = Object.values(S.customers).sort((a, b) => a.name.localeCompare(b.name)).map(c => `<option value="${esc(c.name)}">`).join('');
+  $('#projList').innerHTML = Object.values(S.projects).sort((a, b) => noNum(a.code) - noNum(b.code)).map(p => `<option value="${esc(p.code)}">${esc(p.title)}</option>`).join('');
+}
+function download(name, blob) {
+  const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name;
+  document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1500);
+}
+function loadScript(src) {
+  return new Promise((res, rej) => { const s = document.createElement('script'); s.src = src; s.onload = res; s.onerror = () => rej(new Error('Δεν φορτώθηκε: ' + src)); document.head.appendChild(s); });
+}
+const LIBS = {
+  pdf: 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js',
+  pdfWorker: 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js',
+  xlsx: 'https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js'
+};
+async function needPdf() { if (!window.pdfjsLib) { await loadScript(LIBS.pdf); pdfjsLib.GlobalWorkerOptions.workerSrc = LIBS.pdfWorker; } }
+async function needXlsx() { if (!window.XLSX) await loadScript(LIBS.xlsx); }
+function openModal(title, html) { $('#mTitle').textContent = title; $('#mBody').innerHTML = html; $('#modal').classList.add('on'); }
+function closeModal() { $('#modal').classList.remove('on'); }
+
+/* ================= import: read files → queue → review → approve ================= */
+const FILES = {};          // queue id → File (this session only, for preview)
+let QSEL = null, QFILTER = 'all';
+
+/* ---- text extraction ---- */
+async function pdfLines(file) {
+  await needPdf();
+  const data = new Uint8Array(await file.arrayBuffer());
+  const doc = await pdfjsLib.getDocument({ data, verbosity: 0 }).promise;
+  const out = [];
+  for (let p = 1; p <= doc.numPages; p++) {
+    const pg = await doc.getPage(p); const tc = await pg.getTextContent();
+    const items = tc.items.filter(i => i.str !== undefined).map(i => ({ s: i.str, x: i.transform[4], y: i.transform[5], w: i.width, h: Math.abs(i.transform[3]) || 8 }));
+    items.sort((a, b) => b.y - a.y || a.x - b.x);
+    const rows = [];
+    for (const it of items) {
+      if (!it.s.trim() && it.w < 1) continue;
+      let r = rows.find(r => Math.abs(r.y - it.y) <= Math.max(2, it.h * 0.35));
+      if (!r) { r = { y: it.y, its: [] }; rows.push(r); }
+      r.its.push(it);
+    }
+    rows.sort((a, b) => b.y - a.y);
+    for (const r of rows) {
+      r.its.sort((a, b) => a.x - b.x); let s = '', ex = null;
+      for (const it of r.its) {
+        if (ex !== null && it.x - ex > it.h * 0.25 && !s.endsWith(' ')) s += (it.x - ex > it.h * 3 ? '   ' : ' ');
+        s += it.s; ex = it.x + it.w;
+      }
+      s = s.replace(/\s+$/, ''); if (s.trim()) out.push(s);
+    }
+  }
+  doc.destroy();
+  return out;
+}
+async function xlsxDocs(file) {
+  await needXlsx();
+  const wb = XLSX.read(await file.arrayBuffer(), { type: 'array', cellDates: true });
+  const res = [], seenNo = new Set();
+  for (const sn of wb.SheetNames) {
+    const rows = XLSX.utils.sheet_to_json(wb.Sheets[sn], { header: 1, raw: false, dateNF: 'dd-mm-yyyy', blankrows: false });
+    // a table of many documents?  header row with number + amount columns
+    const hi = rows.findIndex(r => r && r.some(c => /^(invoice|receipt|credit note|αρ\.?|αριθμός|no\.?|document)/i.test(String(c || '').trim())) &&
+      r.some(c => /(amount|total|ποσό|σύνολο|invoice total)/i.test(String(c || ''))));
+    if (hi >= 0 && rows.length - hi > 3) {
+      const H = rows[hi].map(c => String(c || '').trim().toLowerCase());
+      const col = re => H.findIndex(h => re.test(h));
+      const cNo = col(/^(invoice|receipt|credit note|αρ|αριθμ|no|document)/), cDate = col(/date|ημερομ/), cCust = col(/customer|πελάτ|επωνυμ/),
+        cAmt = col(/invoice total|^total|amount|σύνολο|ποσό/), cProj = col(/project|έργο/), cVat = col(/vat|αφμ/), cRef = col(/matched|τιμολόγι|invoice\(s\)/);
+      for (const r of rows.slice(hi + 1)) {
+        const no = String(r[cNo] || '').trim(); if (!/^(INV|REC|CN)\s*\d+/i.test(no)) continue;
+        const key = no.toUpperCase().replace(/\s+/g, ''); if (seenNo.has(key)) continue; seenNo.add(key);
+        const lines = [`Αρ.: ${no}`, `Ημερομηνία : ${r[cDate] || ''}`, `Όνομα εταιρείας: ${r[cCust] || ''}`];
+        if (cVat >= 0 && r[cVat]) lines.push(`Α.Φ.Μ. (VAT): ${r[cVat]}`);
+        lines.push('ΠΕΡΙΓΡΑΦΗ ΠΟΣΟ', `${cProj >= 0 ? (r[cProj] || '') : ''} ${cRef >= 0 ? (r[cRef] || '') : ''}`.trim() || '-', `ΣΥΝΟΛΟ ${r[cAmt] || ''}`);
+        if (/^REC/i.test(no)) lines.unshift('ΑΠΟΔΕΙΞΗ ΕΙΣΠΡΑΞΗΣ'); else if (/^CN/i.test(no)) lines.unshift('ΠΙΣΤΩΤΙΚΟ ΣΗΜΕΙΩΜΑ'); else lines.unshift('ΤΙΜΟΛΟΓΙΟ');
+        res.push({ name: `${no} (${file.name} · ${sn})`, lines });
+      }
+      continue;
+    }
+    // one document per sheet (the manual Excel template)
+    const lines = rows.map(r => (r || []).map(c => String(c == null ? '' : c).trim()).filter(Boolean).join('   ')).filter(Boolean);
+    if (lines.length > 3) res.push({ name: wb.SheetNames.length > 1 ? `${file.name} · ${sn}` : file.name, lines });
+  }
+  return res;
+}
+
+/* ---- queue building ---- */
+async function handleFiles(fileList) {
+  const files = [...fileList].filter(f => /\.(pdf|xlsx|xls|csv)$/i.test(f.name));
+  if (!files.length) { toast('Δεν βρέθηκαν PDF / Excel'); return; }
+  $('#prog').style.display = ''; let done = 0, bad = 0;
+  const upd = () => { $('#progBar').style.width = (100 * done / files.length) + '%'; $('#progTxt').textContent = `${done} / ${files.length}${bad ? ` · ${bad} δεν διαβάστηκαν` : ''}`; };
+  upd();
+  const added = [];
+  const work = async f => {
+    const path = f.webkitRelativePath || f.name;
+    try {
+      if (/\.pdf$/i.test(f.name)) {
+        const lines = await pdfLines(f);
+        const it = makeItem(f.name, path, lines);
+        if (!lines.length) it.p.issues.push({ k: 'scan', t: 'Δεν έχει κείμενο (σκαναρισμένο;) — συμπλήρωσε τα στοιχεία με το χέρι' });
+        FILES[it.id] = f; added.push(it);
+      } else {
+        for (const x of await xlsxDocs(f)) { const it = makeItem(x.name, path, x.lines); FILES[it.id] = f; added.push(it); }
+      }
+    } catch (e) { console.error(f.name, e); bad++; const it = makeItem(f.name, path, []); it.p.issues.push({ k: 'read', t: 'Σφάλμα ανάγνωσης: ' + e.message }); added.push(it); }
+    done++; upd();
+  };
+  const pool = [...files]; const N = 3;
+  await Promise.all(Array.from({ length: N }, async () => { while (pool.length) await work(pool.shift()); }));
+  S.queue.push(...added);
+  for (const it of added) proposeAll(it);
+  sortQueue(); save();
+  setTimeout(() => { $('#prog').style.display = 'none'; }, 1200);
+  QSEL = null; QFILTER = 'att';
+  renderQueue();
+  toast(`Φορτώθηκαν ${added.length} έγγραφα`);
+}
+function makeItem(name, path, lines) {
+  const p = parseDoc(lines, name, path);
+  return { id: uid(), file: name, path, p, raw: lines.join('\n'), cust: null, allocs: [], allocWhy: '', dismiss: {}, replace: false, at: Date.now() };
+}
+function sortQueue() {
+  const o = { INV: 0, CN: 1, REC: 2 };
+  S.queue.sort((a, b) => (o[a.p.type] ?? 3) - (o[b.p.type] ?? 3) || noNum(a.p.no) - noNum(b.p.no));
+}
+function queueInv(no) { return S.queue.find(q => q.p.type === 'INV' && q.p.no === no) || null; }
+function resolveCust(it) {
+  const p = it.p;
+  let c = custByVat(p.vat);
+  if (c) { it.cust = { mode: 'match', id: c.id, why: normName(c.name) === normName(p.customer) ? '' : 'vat' }; return; }
+  c = custByName(p.customer);
+  if (c) { it.cust = { mode: 'match', id: c.id, why: '' }; return; }
+  // same new customer earlier in the queue (not yet approved): reuse its decision
+  const prev = S.queue.find(q => q !== it && q.cust && q.cust.mode !== 'new' && normName(q.p.customer) === normName(p.customer) && q.p.customer);
+  if (prev) { it.cust = Object.assign({}, prev.cust); return; }
+  it.cust = { mode: 'new', id: null, why: '' };
+}
+function proposeAll(it) {
+  resolveCust(it);
+  if (it.p.type === 'REC' || it.p.type === 'CN') proposeAllocs(it);
+}
+/* the customer id an item will end up with ('' if new) */
+const itemCustId = it => (it.cust && it.cust.mode !== 'new' && it.cust.id) || '';
+function invInfo(no) {        // approved invoice or invoice waiting in the queue
+  const d = findDoc('INV', no);
+  if (d) return { no, doc: d, cust: d.customerId, custName: custName(d.customerId), total: d.total, open: invPaid(d).open, date: d.date, projects: d.projects || [], void: d.void, pending: false };
+  const q = queueInv(no);
+  if (q) return { no, q, cust: itemCustId(q), custName: q.p.customer, total: q.p.total, open: q.p.total, date: q.p.date, projects: q.p.projects || [], void: q.p.void, pending: true };
+  return null;
+}
+function candidateInvoices(it) {
+  const cid = itemCustId(it), name = it.p.customer;
+  const list = [];
+  for (const d of docsArr()) {
+    if (d.type !== 'INV' || d.void) continue;
+    const same = cid ? d.customerId === cid : similarity(name, custName(d.customerId)) > 0.85;
+    if (!same) continue;
+    const open = invPaid(d).open; if (open <= 0.009) continue;
+    list.push({ no: d.no, open, date: d.date, projects: d.projects || [], pending: false });
+  }
+  for (const q of S.queue) {
+    if (q === it || q.p.type !== 'INV' || q.p.void || !q.p.total) continue;
+    const same = cid ? itemCustId(q) === cid : normName(q.p.customer) === normName(name);
+    if (same && !findDoc('INV', q.p.no)) list.push({ no: q.p.no, open: q.p.total, date: q.p.date, projects: q.p.projects || [], pending: true });
+  }
+  // what other queued receipts already took
+  for (const q of S.queue) if (q !== it) for (const a of q.allocs || []) { const x = list.find(l => l.no === a.inv); if (x) x.open = r2(x.open - a.amount); }
+  return list.filter(x => x.open > 0.009).sort((a, b) => (a.date || '').localeCompare(b.date || ''));
+}
+function proposeAllocs(it) {
+  const p = it.p, T = p.total || 0;
+  it.allocs = []; it.allocWhy = ''; it.allocStrength = 'none';
+  if (!T) return;
+  if (p.settled && p.settled.length) {
+    it.allocs = p.settled.map(s => ({ inv: s.inv, amount: s.amount }));
+    it.allocWhy = 'Εξοφλήσεις γραμμένες στην απόδειξη'; it.allocStrength = 'strong'; return;
+  }
+  if (p.refs && p.refs.length) {
+    let rest = T;
+    for (const no of p.refs) {
+      if (rest <= 0.009) break;
+      const inf = invInfo(no);
+      const open = inf ? Math.max(0, inf.open) : rest;
+      const amt = r2(p.refs.length === 1 ? Math.min(rest, open || rest) : Math.min(rest, open || 0));
+      if (amt > 0) { it.allocs.push({ inv: no, amount: amt }); rest = r2(rest - amt); }
+    }
+    it.allocWhy = 'Το έγγραφο γράφει ' + p.refs.join(', '); it.allocStrength = 'strong'; return;
+  }
+  const C = candidateInvoices(it).filter(c => !p.date || !c.date || c.date <= addDays(p.date, 45));
+  if (!C.length) { it.allocWhy = 'Δεν βρέθηκαν ανοιχτά τιμολόγια του πελάτη'; return; }
+  const pj = new Set(p.projects || []);
+  const inProj = c => c.projects.some(x => pj.has(x));
+  const eq = (a, b) => Math.abs(a - b) < 0.01;
+  let x = C.filter(c => eq(c.open, T) && inProj(c));
+  if (x.length === 1) { it.allocs = [{ inv: x[0].no, amount: T }]; it.allocWhy = `Ίδιος πελάτης, ίδιο έργο, ίδιο ποσό`; it.allocStrength = 'strong'; return; }
+  x = C.filter(c => eq(c.open, T));
+  if (x.length) { const c = x.find(inProj) || x[0]; it.allocs = [{ inv: c.no, amount: T }]; it.allocWhy = x.length > 1 ? `Ίδιο ποσό με ${x.length} ανοιχτά τιμολόγια — διάλεξα ${c.no}` : `Ίδιος πελάτης, ίδιο ποσό`; it.allocStrength = 'suggest'; return; }
+  const pool = (pj.size && C.some(inProj) ? C.filter(inProj) : C).slice(-14);
+  const sub = subsetSum(pool, T, 4);
+  if (sub) { it.allocs = sub.map(c => ({ inv: c.no, amount: c.open })); it.allocWhy = `Το άθροισμα ${sub.map(c => c.no).join(' + ')} κάνει ακριβώς ${fmt(T)}`; it.allocStrength = 'suggest'; return; }
+  let rest = T; const fifo = (pj.size && C.some(inProj)) ? C.filter(inProj) : C;
+  for (const c of fifo) { if (rest <= 0.009) break; const a = r2(Math.min(rest, c.open)); it.allocs.push({ inv: c.no, amount: a }); rest = r2(rest - a); }
+  it.allocWhy = `Κατά σειρά στα παλιότερα ανοιχτά τιμολόγια${pj.size && C.some(inProj) ? ' του έργου' : ' του πελάτη'} — δεν ταιριάζει ακριβώς ποσό`;
+  it.allocStrength = 'weak';
+}
+function subsetSum(list, T, maxK) {
+  const n = list.length; let best = null;
+  const rec = (i, k, sum, pick) => {
+    if (best) return;
+    if (Math.abs(sum - T) < 0.01 && pick.length > 1) { best = pick.slice(); return; }
+    if (k === 0 || i >= n || sum > T + 0.01) return;
+    pick.push(list[i]); rec(i + 1, k - 1, sum + list[i].open, pick); pick.pop();
+    rec(i + 1, k, sum, pick);
+  };
+  rec(0, maxK, 0, []); return best;
+}
+function addDays(iso, n) { const d = new Date(iso + 'T00:00:00Z'); d.setUTCDate(d.getUTCDate() + n); return d.toISOString().slice(0, 10); }
+
+/* ---- evaluation: flags + level ---- */
+function evaluate(it) {
+  const p = it.p, F = [];
+  const add = (lvl, text, acts, key) => { if (key && it.dismiss[key]) return; F.push({ lvl, text, acts: acts || [], key }); };
+  for (const i of p.issues || []) {
+    const hard = ['no', 'total', 'date', 'type', 'read'].includes(i.k) && !fieldOk(it, i.k);
+    if (hard) add('err', i.t);
+    else if (!['no', 'total', 'date', 'type', 'customer'].includes(i.k)) add(i.k === 'scan' ? 'err' : 'warn', i.t, [{ l: 'Εντάξει', a: 'dismiss', k: 'iss_' + i.k }], 'iss_' + i.k);
+  }
+  if (!p.customer && !it.cust?.id) add('err', 'Λείπει ο πελάτης');
+  // duplicates
+  const ex = p.type && p.no ? findDoc(p.type, p.no) : null;
+  if (ex) {
+    const same = Math.abs((ex.total || 0) - (p.total || 0)) < 0.01 && ex.date === p.date;
+    if (same && !it.replace) add('dup', `Υπάρχει ήδη (${ex.no}, ${fmtE(ex.total)}, ${custName(ex.customerId)}) — θα παραλειφθεί`, [{ l: 'Αντικατάσταση', a: 'replace' }]);
+    else if (!it.replace) add('err', `Υπάρχει ήδη ${ex.no} με άλλα στοιχεία: ${fmtE(ex.total)} · ${dGR(ex.date)} · ${custName(ex.customerId)}`, [{ l: 'Αντικατάσταση', a: 'replace' }, { l: 'Παράλειψη', a: 'skip' }]);
+    else add('warn', `Θα αντικαταστήσει το υπάρχον ${ex.no}`, [{ l: 'Όχι', a: 'unreplace' }]);
+  }
+  const twin = S.queue.find(q => q !== it && q.p.type === p.type && q.p.no === p.no && p.no);
+  if (twin && !ex) add('warn', `Το ${p.no} υπάρχει δύο φορές στην ουρά (${twin.file})`, [{ l: 'Εντάξει', a: 'dismiss', k: 'twin' }], 'twin');
+  // customer
+  if (it.cust && it.cust.mode === 'new' && p.customer) {
+    const cand = custCandidates(p.customer, 3).filter(x => x.s >= 0.6);
+    if (cand.length && !it.dismiss.newcust)
+      add(cand[0].s >= 0.8 ? 'warn' : 'info', `Ο πελάτης «${p.customer}» δεν υπάρχει. Μοιάζει με:`,
+        [...cand.map(x => ({ l: `${x.c.name} (${Math.round(x.s * 100)}%)`, a: 'pickc', id: x.c.id })), { l: 'Νέος πελάτης ✓', a: 'dismiss', k: 'newcust' }], 'newcust');
+    else if (!cand.length) add('info', `Νέος πελάτης: «${p.customer}»`);
+  }
+  if (it.cust && it.cust.why === 'vat') add('info', `Ίδιο ΑΦΜ με «${custName(it.cust.id)}» — το όνομα «${p.customer}» θα κρατηθεί ως ψευδώνυμο`, [{ l: 'Είναι άλλος πελάτης', a: 'forcenew' }]);
+  if (it.cust && it.cust.mode === 'pick') add('ok', `Ανατέθηκε στον πελάτη «${custName(it.cust.id)}»`, [{ l: 'Αναίρεση', a: 'unpick' }]);
+  // projects
+  const cid = itemCustId(it);
+  for (const code of p.projects || []) {
+    const pr = S.projects[code];
+    if (pr && pr.customerId && cid && pr.customerId !== cid && !it.dismiss['pj' + code])
+      add('warn', `Το έργο ${code} είναι στον πελάτη «${custName(pr.customerId)}»`, [{ l: 'Εντάξει', a: 'dismiss', k: 'pj' + code }], 'pj' + code);
+  }
+  if (!(p.projects || []).length && p.type === 'INV') add('info', 'Δεν βρέθηκε κωδικός έργου (P…)', [{ l: 'Εντάξει', a: 'dismiss', k: 'noproj' }], 'noproj');
+  // allocations
+  if (p.type === 'REC' || p.type === 'CN') {
+    let sum = 0;
+    for (const a of it.allocs) {
+      sum += +a.amount || 0;
+      const inf = invInfo(a.inv);
+      if (!inf) { add('warn', `Το ${a.inv} δεν έχει φορτωθεί ακόμα — θα αντιστοιχιστεί μόνο του όταν φορτωθεί`, [{ l: 'Εντάξει', a: 'dismiss', k: 'miss' + a.inv }], 'miss' + a.inv); continue; }
+      if (inf.void) add('warn', `Το ${a.inv} είναι ακυρωμένο`);
+      if (cid && inf.cust && inf.cust !== cid) add('warn', `Το ${a.inv} είναι άλλου πελάτη: «${inf.custName}»`, [{ l: 'Εντάξει', a: 'dismiss', k: 'oc' + a.inv }], 'oc' + a.inv);
+      else if (!cid && inf.custName && similarity(inf.custName, p.customer) < 0.75) add('warn', `Το ${a.inv} είναι στον πελάτη «${inf.custName}»`, [{ l: `Ανάθεσε σε «${inf.custName}»`, a: 'pickc', id: inf.cust }].filter(x => x.id), 'oc' + a.inv);
+      if (!inf.pending && a.amount > inf.open + 0.009) add('warn', `Το ${a.inv} έχει ανοιχτό υπόλοιπο ${fmtE(inf.open)} αλλά του περνάς ${fmtE(a.amount)}`);
+      if (inf.pending) add('info', `Το ${a.inv} είναι στην ουρά — εγκρίνεται πρώτα`);
+    }
+    sum = r2(sum); const T = p.total || 0;
+    if (sum > T + 0.009) add('err', `Η αντιστοίχιση (${fmtE(sum)}) ξεπερνά το ποσό (${fmtE(T)})`);
+    else if (T - sum > 0.009) add(it.allocs.length ? 'warn' : (it.dismiss.noalloc ? 'info' : 'warn'), it.allocs.length ? `Μένουν ${fmtE(T - sum)} χωρίς αντιστοίχιση` : `Χωρίς αντιστοίχιση σε τιμολόγιο (${it.allocWhy || '—'})`, it.allocs.length ? [] : [{ l: 'Έτσι το θέλω', a: 'dismiss', k: 'noalloc' }], it.allocs.length ? null : 'noalloc');
+    if (it.allocs.length && it.allocStrength === 'suggest' && !it.dismiss.sugg) add('warn', `Πρόταση: ${it.allocWhy}`, [{ l: 'Σωστό ✓', a: 'dismiss', k: 'sugg' }], 'sugg');
+    if (it.allocs.length && it.allocStrength === 'weak' && !it.dismiss.sugg) add('warn', `Πρόταση: ${it.allocWhy}`, [{ l: 'Σωστό ✓', a: 'dismiss', k: 'sugg' }], 'sugg');
+    if (it.allocs.length && it.allocStrength === 'strong') add('ok', `Αντιστοίχιση: ${it.allocWhy}`);
+  }
+  if (p.void) add('info', 'Ακυρωμένο — δεν μετράει στα υπόλοιπα', [{ l: 'Δεν είναι ακυρωμένο', a: 'unvoid' }]);
+  const order = { err: 4, warn: 3, dup: 2, info: 1, ok: 0 };
+  let lvl = 'ok'; for (const f of F) if (order[f.lvl] > order[lvl] && f.lvl !== 'info') lvl = f.lvl;
+  it._flags = F; it._lvl = lvl;
+  return it;
+}
+function fieldOk(it, k) {
+  const p = it.p;
+  if (k === 'no') return !!p.no; if (k === 'total') return p.total != null; if (k === 'date') return !!p.date; if (k === 'type') return !!p.type;
+  return false;
+}
+
+/* ---- render queue ---- */
+function renderQueue() {
+  $('#qCount').textContent = S.queue.length || '';
+  $('#queueWrap').style.display = S.queue.length ? '' : 'none';
+  if (!S.queue.length) return;
+  S.queue.forEach(evaluate);
+  const cnt = { all: S.queue.length, att: 0, err: 0, ok: 0, dup: 0 };
+  S.queue.forEach(q => { if (q._lvl === 'err') cnt.err++; if (q._lvl === 'err' || q._lvl === 'warn') cnt.att++; if (q._lvl === 'ok') cnt.ok++; if (q._lvl === 'dup') cnt.dup++; });
+  const F = [['all', 'Όλα'], ['att', 'Θέλουν προσοχή'], ['err', 'Σφάλματα'], ['ok', 'OK'], ['dup', 'Υπάρχουν ήδη']];
+  $('#qFilter').innerHTML = F.map(([k, l]) => `<span class="chip ${QFILTER === k ? 'on' : ''}" data-f="${k}">${l} <b>${cnt[k]}</b></span>`).join('');
+  $('#btnApproveOk').textContent = `✓ Έγκριση όλων των «OK» (${cnt.ok + cnt.dup})`;
+  const vis = qVisible();
+  if (!vis.find(q => q.id === QSEL)) QSEL = vis[0] ? vis[0].id : null;
+  $('#qList').innerHTML = vis.map(q => {
+    const p = q.p, t = p.void ? 'VOID' : (p.type || '?');
+    return `<div class="qi ${q.id === QSEL ? 'sel' : ''}" data-id="${q.id}">
+      <span class="dot ${q._lvl}"></span><span><span class="tp ${t}">${p.type || '?'}</span> <span class="t">${esc(p.no || '—')}</span> <span class="muted small">${dGR(p.date)}</span></span>
+      <span class="num">${fmtE(p.total)}</span>
+      <span class="c">${esc(q.cust && q.cust.mode !== 'new' ? custName(q.cust.id) : (p.customer || '—'))}${p.projects && p.projects.length ? ' · ' + p.projects.join(', ') : ''}</span></div>`;
+  }).join('') || '<div class="muted" style="padding:14px">Τίποτα εδώ.</div>';
+  renderDetail();
+}
+function qVisible() {
+  return S.queue.filter(q => QFILTER === 'all' || (QFILTER === 'att' ? (q._lvl === 'err' || q._lvl === 'warn') : q._lvl === QFILTER));
+}
+function renderDetail() {
+  const it = S.queue.find(q => q.id === QSEL), box = $('#qDetail');
+  if (!it) { box.innerHTML = '<div class="muted">Διάλεξε έγγραφο από τη λίστα.</div>'; return; }
+  evaluate(it);
+  const p = it.p, cid = itemCustId(it);
+  const flags = it._flags.map((f, i) => `<div class="flag ${f.lvl === 'dup' ? 'info' : f.lvl}"><span>${esc(f.text)}</span>${f.acts.length ? `<span class="acts">${f.acts.map((a, j) => `<button class="btn sm ghost" data-fa="${i}:${j}">${esc(a.l)}</button>`).join('')}</span>` : ''}</div>`).join('');
+  const isPay = p.type === 'REC' || p.type === 'CN';
+  const cands = isPay ? candidateInvoices(it) : [];
+  const allocRows = it.allocs.map((a, i) => {
+    const inf = invInfo(a.inv);
+    return `<tr><td><input data-al="${i}" data-k="inv" value="${esc(a.inv)}" list="invOpts"></td>
+      <td class="small muted">${inf ? `${esc(inf.custName)} · ${dGR(inf.date)} · σύνολο ${fmtE(inf.total)} · ανοιχτό ${fmtE(inf.open)}${inf.pending ? ' · <i>στην ουρά</i>' : ''}` : '<span class="neg">δεν βρέθηκε</span>'}</td>
+      <td style="width:120px"><input data-al="${i}" data-k="amount" value="${a.amount}" class="num"></td>
+      <td><button class="btn sm ghost" data-alx="${i}">✕</button></td></tr>`;
+  }).join('');
+  box.innerHTML = `
+    <div class="row"><span class="tp ${p.void ? 'VOID' : p.type}">${p.type || '?'}</span><b style="font-size:16px">${esc(p.no || '—')}</b>
+      <span class="muted small" title="${esc(it.path)}">${esc(it.file)}</span><div class="sp"></div>
+      ${FILES[it.id] && /\.pdf$/i.test(it.file) ? '<button class="btn sm ghost" id="qPdf">📄 PDF</button>' : ''}
+      <button class="btn sm ghost" id="qRaw">Κείμενο</button></div>
+    <div id="qView"></div>
+    ${flags}
+    <div class="fgrid">
+      <label>Είδος</label><select data-f="type"><option value="INV">Τιμολόγιο (INV)</option><option value="REC">Απόδειξη είσπραξης (REC)</option><option value="CN">Πιστωτικό (CN)</option></select>
+      <label>Αριθμός</label><input data-f="no" value="${esc(p.no || '')}">
+      <label>Ημερομηνία</label><input type="date" data-f="date" value="${esc(p.date || '')}">
+      <label>Πελάτης</label><div><input data-f="customer" list="custList" value="${esc(cid ? custName(cid) : p.customer)}" style="width:100%">
+        <div class="small muted">${it.cust && it.cust.mode !== 'new' ? '✓ υπάρχων πελάτης' : 'νέος πελάτης'}${p.customer && cid && normName(custName(cid)) !== normName(p.customer) ? ` · στο έγγραφο: «${esc(p.customer)}»` : ''}</div></div>
+      <label>ΑΦΜ πελάτη</label><input data-f="vat" value="${esc(p.vat || '')}">
+      <label>Σύνολο €</label><input data-f="total" value="${p.total ?? ''}" class="num">
+      <label>ΦΠΑ €</label><input data-f="vatAmt" value="${p.vatAmt ?? ''}" class="num">
+      <label>Έργα</label><input data-f="projects" value="${esc((p.projects || []).join(', '))}" list="projList" placeholder="P123, P124">
+      <label>Τίτλος έργου</label><input data-f="projectTitle" value="${esc(p.projectTitle || '')}">
+      <label>Ακυρωμένο</label><label style="justify-self:start"><input type="checkbox" data-f="void" ${p.void ? 'checked' : ''}> δεν μετράει στα υπόλοιπα</label>
+    </div>
+    ${p.lines && p.lines.length ? `<div class="small muted">Γραμμές: ${p.lines.map(l => esc(l.d) + (l.a != null ? ' <b>' + fmt(l.a) + '</b>' : '')).join(' · ')}</div>` : ''}
+    ${isPay ? `<h4 style="margin:14px 0 4px">Σε ποια τιμολόγια πάει</h4>
+      <table class="alloc"><tr><th>Τιμολόγιο</th><th></th><th>Ποσό €</th><th></th></tr>${allocRows}</table>
+      <datalist id="invOpts">${cands.map(c => `<option value="${c.no}">${fmtE(c.open)} ανοιχτό · ${dGR(c.date)} · ${c.projects.join(',')}</option>`).join('')}</datalist>
+      <div class="row" style="margin-top:6px"><button class="btn sm ghost" id="alAdd">+ Γραμμή</button><button class="btn sm ghost" id="alProp">↻ Πρότεινε ξανά</button><button class="btn sm ghost" id="alClear">Χωρίς αντιστοίχιση</button>
+      <span class="small muted">Ανοιχτά του πελάτη: ${cands.length ? cands.slice(0, 8).map(c => `<a href="#" data-pick="${c.no}">${c.no} ${fmtE(c.open)}</a>`).join(' · ') : '—'}</span></div>` : ''}
+    <div class="row" style="margin-top:14px">
+      <button class="btn ok" id="qOk">✓ Έγκριση</button>
+      <button class="btn ghost" id="qSkip">Παράλειψη</button>
+      <div class="sp"></div><span class="muted small">${S.queue.indexOf(it) + 1} / ${S.queue.length}</span>
+      <button class="btn sm ghost" id="qPrev">←</button><button class="btn sm ghost" id="qNext">→</button>
+    </div>`;
+  box.querySelector('[data-f=type]').value = p.type || 'INV';
+}
+function qFlagAction(it, a) {
+  if (a.a === 'dismiss') it.dismiss[a.k] = 1;
+  else if (a.a === 'replace') it.replace = true;
+  else if (a.a === 'unreplace') it.replace = false;
+  else if (a.a === 'skip') { skipItem(it); return; }
+  else if (a.a === 'pickc') { it.cust = { mode: 'pick', id: a.id, why: '' }; reproposeIfPay(it); }
+  else if (a.a === 'unpick' || a.a === 'forcenew') { it.cust = { mode: 'new', id: null, why: '' }; it.dismiss.newcust = a.a === 'forcenew' ? 1 : 0; reproposeIfPay(it); }
+  else if (a.a === 'unvoid') it.p.void = false;
+  save(); renderQueue();
+}
+function reproposeIfPay(it) { if ((it.p.type === 'REC' || it.p.type === 'CN') && !(it.p.refs || []).length && !(it.p.settled || []).length) proposeAllocs(it); }
+function qField(it, k, v) {
+  const p = it.p;
+  if (k === 'total' || k === 'vatAmt') { p[k] = v === '' ? null : parseAmt(v); p.net = p.total != null ? r2(p.total - (p.vatAmt || 0)) : null; }
+  else if (k === 'projects') p.projects = [...new Set(String(v).toUpperCase().match(/\b[PS]\d{3,4}\b/g) || [])];
+  else if (k === 'void') p.void = v;
+  else if (k === 'customer') {
+    const c = custByName(v);
+    if (c) it.cust = { mode: normName(v) === normName(p.customer) ? 'match' : 'pick', id: c.id, why: '' };
+    else { p.customer = v; it.cust = { mode: 'new', id: null, why: '' }; }
+    reproposeIfPay(it);
+  }
+  else if (k === 'no') p.no = String(v).toUpperCase().replace(/\s+/g, '');
+  else p[k] = v;
+  if (k === 'type' && (v === 'REC' || v === 'CN') && !it.allocs.length) proposeAllocs(it);
+  save(); renderQueue();
+}
+function skipItem(it) { S.queue = S.queue.filter(q => q !== it); delete FILES[it.id]; save(); renderQueue(); renderAll(); }
+function nextSel(d) {
+  const v = qVisible(); const i = v.findIndex(q => q.id === QSEL);
+  const n = v[i + d]; if (n) { QSEL = n.id; renderQueue(); const el = document.querySelector(`.qi[data-id="${QSEL}"]`); el && el.scrollIntoView({ block: 'nearest' }); }
+}
+
+/* ---- approval ---- */
+function approve(it, quiet) {
+  evaluate(it);
+  if (it._lvl === 'dup' && !it.replace) { S.queue = S.queue.filter(q => q !== it); return 'dup'; }
+  if (it._flags.some(f => f.lvl === 'err')) { if (!quiet) toast('Διόρθωσε πρώτα τα κόκκινα'); return false; }
+  const p = it.p;
+  // invoices referenced and still pending → must be approved first
+  for (const a of it.allocs) if (!findDoc('INV', a.inv)) {
+    const q = queueInv(a.inv);
+    if (q) { const r = approve(q, true); if (!r) { if (!quiet) toast(`Πρώτα έγκρινε το ${a.inv}`); return false; } }
+  }
+  // customer
+  let c = null;
+  if (it.cust && it.cust.id && S.customers[it.cust.id]) c = S.customers[it.cust.id];
+  if (!c) c = custByVat(p.vat) || custByName(p.customer);
+  if (!c) c = addCustomer(p.customer || '—', p.vat);
+  if (p.customer) addAlias(c, p.customer);
+  if (p.vat && !c.vat) c.vat = p.vat;
+  // document
+  const old = findDoc(p.type, p.no);
+  if (old) { S.allocs = S.allocs.filter(a => a.from !== old.id && a.to !== old.id); delete S.docs[old.id]; }
+  const d = {
+    id: old ? old.id : uid(), type: p.type, no: p.no, date: p.date, customerId: c.id, custText: p.customer, vat: p.vat || '',
+    total: r2(p.total), vatAmt: r2(p.vatAmt || 0), net: r2((p.total || 0) - (p.vatAmt || 0)),
+    projects: p.projects || [], projectTitle: p.projectTitle || '', lines: p.lines || [], refs: p.refs || [],
+    void: !!p.void, file: it.file, path: it.path, format: p.format, approvedAt: Date.now(), note: ''
+  };
+  d.split = projSplit(d);
+  S.docs[d.id] = d;
+  (d.projects || []).forEach((code, i) => ensureProject(code, i === 0 ? d.projectTitle : '', c.id));
+  d.pending = [];
+  for (const a of it.allocs) {
+    if (!(+a.amount)) continue;
+    const inv = findDoc('INV', a.inv);
+    if (!inv) { d.pending.push({ inv: a.inv, amount: r2(a.amount), basis: it.allocWhy || 'χειροκίνητα' }); continue; }
+    S.allocs.push({ id: uid(), from: d.id, to: inv.id, amount: r2(a.amount), basis: it.allocWhy || 'χειροκίνητα' });
+  }
+  if (d.type === 'INV') linkPending(d);
+  S.queue = S.queue.filter(q => q !== it);
+  delete FILES[it.id];
+  // later queue items of the same new customer now find the customer
+  for (const q of S.queue) if (q.cust && q.cust.mode === 'new' && normName(q.p.customer) === normName(p.customer)) q.cust = { mode: 'match', id: c.id, why: '' };
+  return true;
+}
+/* receipts / credit notes approved before their invoice: link them now */
+function linkPending(inv) {
+  for (const d of docsArr()) {
+    if (!d.pending || !d.pending.length) continue;
+    const keep = [];
+    for (const p of d.pending) {
+      if (p.inv === inv.no) S.allocs.push({ id: uid(), from: d.id, to: inv.id, amount: p.amount, basis: p.basis + ' (αργότερα)' });
+      else keep.push(p);
+    }
+    d.pending = keep;
+  }
+}
+function approveAllOk() {
+  S.queue.forEach(evaluate);
+  let ok = 0, dup = 0;
+  for (const it of [...S.queue]) {
+    if (!S.queue.includes(it)) continue;
+    evaluate(it);
+    if (it._lvl === 'ok' || it._lvl === 'dup') { const r = approve(it, true); if (r === 'dup') dup++; else if (r) ok++; }
+  }
+  save(); refreshLists(); renderQueue(); renderAll();
+  toast(`Εγκρίθηκαν ${ok}${dup ? `, παραλείφθηκαν ${dup} που υπήρχαν ήδη` : ''}`, 3500);
+}
+function bindImport() {
+  const drop = $('#drop');
+  ['dragenter', 'dragover'].forEach(e => drop.addEventListener(e, ev => { ev.preventDefault(); drop.classList.add('over'); }));
+  ['dragleave', 'drop'].forEach(e => drop.addEventListener(e, ev => { ev.preventDefault(); drop.classList.remove('over'); }));
+  drop.addEventListener('drop', async ev => {
+    const items = [...(ev.dataTransfer.items || [])];
+    const files = [];
+    const walk = async (entry, path) => {
+      if (entry.isFile) await new Promise(r => entry.file(f => { try { Object.defineProperty(f, 'webkitRelativePath', { value: path + f.name }); } catch (e) {} files.push(f); r(); }, r));
+      else if (entry.isDirectory) { const rd = entry.createReader(); let batch; do { batch = await new Promise(r => rd.readEntries(r, () => r([]))); for (const e of batch) await walk(e, path + entry.name + '/'); } while (batch.length); }
+    };
+    const entries = items.map(i => i.webkitGetAsEntry && i.webkitGetAsEntry()).filter(Boolean);
+    if (entries.length) { for (const e of entries) await walk(e, ''); handleFiles(files); }
+    else handleFiles(ev.dataTransfer.files);
+  });
+  $('#fileIn').onchange = e => { handleFiles(e.target.files); e.target.value = ''; };
+  $('#dirIn').onchange = e => { handleFiles(e.target.files); e.target.value = ''; };
+  $('#qFilter').onclick = e => { const c = e.target.closest('[data-f]'); if (c) { QFILTER = c.dataset.f; QSEL = null; renderQueue(); } };
+  $('#qList').onclick = e => { const r = e.target.closest('.qi'); if (r) { QSEL = r.dataset.id; renderQueue(); } };
+  $('#btnApproveOk').onclick = approveAllOk;
+  $('#btnClearQ').onclick = () => { if (confirm(`Να αδειάσει η ουρά (${S.queue.length} έγγραφα που δεν έχουν εγκριθεί);`)) { S.queue = []; save(); renderQueue(); } };
+  const box = $('#qDetail');
+  box.addEventListener('change', e => {
+    const it = S.queue.find(q => q.id === QSEL); if (!it) return;
+    const f = e.target.dataset.f;
+    if (f) { qField(it, f, e.target.type === 'checkbox' ? e.target.checked : e.target.value); return; }
+    const al = e.target.dataset.al;
+    if (al != null) {
+      const a = it.allocs[+al]; const k = e.target.dataset.k;
+      a[k] = k === 'amount' ? (parseAmt(e.target.value) || 0) : String(e.target.value).toUpperCase().replace(/\s+/g, '').replace(/^INV0*/, 'INV');
+      it.allocStrength = 'manual'; it.allocWhy = 'χειροκίνητα'; save(); renderQueue();
+    }
+  });
+  box.addEventListener('click', e => {
+    const it = S.queue.find(q => q.id === QSEL); if (!it) return;
+    const t = e.target;
+    if (t.dataset.fa) { const [i, j] = t.dataset.fa.split(':').map(Number); qFlagAction(it, it._flags[i].acts[j]); return; }
+    if (t.dataset.alx != null) { it.allocs.splice(+t.dataset.alx, 1); it.allocStrength = 'manual'; it.allocWhy = 'χειροκίνητα'; save(); renderQueue(); return; }
+    if (t.dataset.pick) { e.preventDefault(); const c = candidateInvoices(it).find(x => x.no === t.dataset.pick); const rest = r2((it.p.total || 0) - it.allocs.reduce((s, a) => s + (+a.amount || 0), 0)); it.allocs.push({ inv: t.dataset.pick, amount: r2(Math.min(c ? c.open : rest, rest > 0 ? rest : (c ? c.open : 0))) }); it.allocStrength = 'manual'; it.allocWhy = 'χειροκίνητα'; save(); renderQueue(); return; }
+    switch (t.id) {
+      case 'alAdd': it.allocs.push({ inv: 'INV', amount: r2((it.p.total || 0) - it.allocs.reduce((s, a) => s + (+a.amount || 0), 0)) }); renderQueue(); break;
+      case 'alProp': proposeAllocs(it); it.dismiss.sugg = 0; save(); renderQueue(); break;
+      case 'alClear': it.allocs = []; it.allocWhy = 'χωρίς αντιστοίχιση'; it.allocStrength = 'none'; it.dismiss.noalloc = 1; save(); renderQueue(); break;
+      case 'qOk': { const v = qVisible(), i = v.indexOf(it), nx = v[i + 1] || v[i - 1]; const r = approve(it); if (r) { QSEL = nx ? nx.id : null; save(); refreshLists(); renderQueue(); renderAll(); toast(r === 'dup' ? 'Υπήρχε ήδη — παραλείφθηκε' : `✓ ${it.p.no}`); } break; }
+      case 'qSkip': skipItem(it); break;
+      case 'qPrev': nextSel(-1); break;
+      case 'qNext': nextSel(1); break;
+      case 'qPdf': { const v = $('#qView'); if (v.innerHTML) { v.innerHTML = ''; break; } const u = URL.createObjectURL(FILES[it.id]); v.innerHTML = `<iframe class="pdfv" src="${u}"></iframe>`; break; }
+      case 'qRaw': { const v = $('#qView'); v.innerHTML = v.innerHTML ? '' : `<div class="raw">${esc(it.raw || '(κενό)')}</div>`; break; }
+    }
+  });
+  document.addEventListener('keydown', e => {
+    if (!$('#tab-imp').classList.contains('on') || $('#modal').classList.contains('on')) return;
+    if (/INPUT|SELECT|TEXTAREA/.test(document.activeElement.tagName)) return;
+    const it = S.queue.find(q => q.id === QSEL); if (!it) return;
+    if (e.key === 'Enter') { e.preventDefault(); $('#qOk').click(); }
+    else if (e.key === 'ArrowRight' || e.key === 'ArrowDown') { e.preventDefault(); nextSel(1); }
+    else if (e.key === 'ArrowLeft' || e.key === 'ArrowUp') { e.preventDefault(); nextSel(-1); }
+    else if (e.key === 'Delete') { e.preventDefault(); skipItem(it); }
+  });
+}
+
+/* ================= views: dashboard, documents, customers, projects, reports, todo, settings ================= */
+const live = d => !d.void;
+function custTotals(upto) {          // per customer: invoiced, credited, received, balance
+  const T = {};
+  for (const d of docsArr()) {
+    if (!live(d) || (upto && d.date > upto)) continue;
+    const t = T[d.customerId] = T[d.customerId] || { inv: 0, cn: 0, rec: 0, n: 0 };
+    t[d.type === 'INV' ? 'inv' : d.type === 'CN' ? 'cn' : 'rec'] += d.total || 0; t.n++;
+  }
+  for (const t of Object.values(T)) t.bal = r2(t.inv - t.cn - t.rec);
+  return T;
+}
+function projTotals() {
+  const T = {};
+  const add = (p, k, v) => { const t = T[p] = T[p] || { inv: 0, cn: 0, rec: 0 }; t[k] += v; };
+  for (const d of docsArr()) {
+    if (!live(d)) continue;
+    if (d.type === 'INV') projSplit(d).forEach(x => add(x.p, 'inv', x.amount));
+    else flowSplit(d).forEach(x => add(x.p, d.type === 'CN' ? 'cn' : 'rec', x.amount));
+  }
+  for (const t of Object.values(T)) t.bal = r2(t.inv - t.cn - t.rec);
+  return T;
+}
+function agingOf(asOf) {
+  const B = [0, 0, 0, 0, 0];
+  for (const d of docsArr()) {
+    if (d.type !== 'INV' || !live(d) || d.date > asOf) continue;
+    const o = invPaid(d, asOf).open; if (o <= 0.009) continue;
+    B[bucket(d.date, asOf)] += o;
+  }
+  return B;
+}
+const BUCKETS = ['0–30', '31–60', '61–90', '91–180', '180+'];
+function bucket(date, asOf) { const days = Math.round((new Date(asOf) - new Date(date)) / 864e5); return days <= 30 ? 0 : days <= 60 ? 1 : days <= 90 ? 2 : days <= 180 ? 3 : 4; }
+
+/* ---- dashboard ---- */
+function renderDash() {
+  const D = docsArr().filter(live);
+  $('#dashEmpty').style.display = D.length ? 'none' : '';
+  const sum = t => r2(D.filter(d => d.type === t).reduce((s, d) => s + (d.total || 0), 0));
+  const inv = sum('INV'), cn = sum('CN'), rec = sum('REC');
+  const open = openInvoices().reduce((s, x) => s + x.open, 0);
+  const unal = D.filter(d => d.type !== 'INV').reduce((s, d) => s + Math.max(0, docUnalloc(d)), 0);
+  const K = [['Τιμολογημένα', inv], ['Πιστωτικά', cn], ['Εισπράξεις', rec], ['Υπόλοιπο πελατών', inv - cn - rec, 1], ['Ανοιχτά τιμολόγια', open], ['Αδιάθετες εισπράξεις/πιστωτικά', unal]];
+  $('#kpis').innerHTML = K.map(([l, v, h]) => `<div class="kpi ${h ? 'hl' : ''}"><div class="l">${l}</div><div class="v">${fmtE(v)}</div></div>`).join('')
+    + `<div class="kpi"><div class="l">Έγγραφα</div><div class="v">${D.length}</div><div class="small muted">${S.queue.length ? S.queue.length + ' στην ουρά' : ''}</div></div>`;
+  const ct = custTotals();
+  const top = Object.entries(ct).filter(([, t]) => t.bal > 0.009).sort((a, b) => b[1].bal - a[1].bal).slice(0, 12);
+  const mx = top.length ? top[0][1].bal : 1;
+  $('#dashDebtors').innerHTML = top.length ? `<table class="tbl">${top.map(([id, t]) => `<tr><td><a href="#" data-stmt="${id}">${esc(custName(id))}</a></td><td style="width:35%"><div class="bar2"><i style="width:${100 * t.bal / mx}%"></i></div></td><td class="num">${fmtE(t.bal)}</td></tr>`).join('')}</table>` : '<div class="muted">—</div>';
+  const B = agingOf(today()), bm = Math.max(1, ...B);
+  $('#dashAging').innerHTML = `<table class="tbl">${B.map((v, i) => `<tr><td>${BUCKETS[i]} ημέρες</td><td style="width:45%"><div class="bar2"><i style="width:${100 * v / bm}%;background:${['#2e9e5e', '#8fb33b', '#e0a020', '#e07020', '#d64236'][i]}"></i></div></td><td class="num">${fmtE(v)}</td></tr>`).join('')}</table>`;
+}
+
+/* ---- documents ---- */
+let DOCSORT = { k: 'date', dir: -1 };
+function docRows() {
+  const t = $('#dType').value, q = $('#dSearch').value.trim().toLowerCase(), fr = $('#dFrom').value, to = $('#dTo').value, st = $('#dStatus').value;
+  return docsArr().filter(d => {
+    if (t === 'VOID') { if (!d.void) return false; } else if (t && d.type !== t) return false;
+    if (fr && d.date < fr) return false; if (to && d.date > to) return false;
+    if (st === 'open' && !(d.type === 'INV' && live(d) && invPaid(d).open > 0.009)) return false;
+    if (st === 'paid' && !(d.type === 'INV' && live(d) && invPaid(d).open <= 0.009)) return false;
+    if (st === 'unalloc' && !(d.type !== 'INV' && live(d) && docUnalloc(d) > 0.009)) return false;
+    if (q) { const h = `${d.no} ${custName(d.customerId)} ${d.custText} ${(d.projects || []).join(' ')} ${d.projectTitle} ${d.total} ${fmt(d.total)} ${d.file}`.toLowerCase(); if (!q.split(/\s+/).every(w => h.includes(w))) return false; }
+    return true;
+  });
+}
+function renderDocs() {
+  const rows = docRows();
+  const k = DOCSORT.k, dir = DOCSORT.dir;
+  const val = d => k === 'cust' ? custName(d.customerId) : k === 'no' ? (d.type + String(noNum(d.no)).padStart(6, '0')) : k === 'total' ? d.total : d[k] || '';
+  rows.sort((a, b) => (val(a) > val(b) ? 1 : val(a) < val(b) ? -1 : 0) * dir);
+  const H = [['type', 'Είδος'], ['no', 'Αριθμός'], ['date', 'Ημερομηνία'], ['cust', 'Πελάτης'], ['projects', 'Έργα'], ['total', 'Σύνολο'], ['', 'Αντιστοίχιση'], ['file', 'Αρχείο']];
+  const show = rows.slice(0, 1500);
+  $('#docsTbl').innerHTML = `<tr>${H.map(([k, l]) => `<th data-sort="${k}">${l}${DOCSORT.k === k ? (dir > 0 ? ' ▲' : ' ▼') : ''}</th>`).join('')}</tr>` + show.map(d => {
+    let st = '';
+    if (d.type === 'INV') { const x = invPaid(d); st = d.void ? '<span class="muted">ακυρωμένο</span>' : x.open <= 0.009 ? '<span class="pos">εξοφλημένο</span>' : `ανοιχτό <b class="${x.open < d.total ? '' : 'neg'}">${fmtE(x.open)}</b>`; }
+    else { const al = allocsFrom(d.id), un = docUnalloc(d); st = al.map(a => (S.docs[a.to] || {}).no).join(', ') + ((d.pending || []).length ? ` <span class="muted">περιμένει ${d.pending.map(p => p.inv).join(', ')}</span>` : '') + (un > 0.009 ? ` <span class="neg">αδιάθετο ${fmtE(un)}</span>` : ''); }
+    return `<tr data-doc="${d.id}" style="cursor:pointer"><td><span class="tp ${d.void ? 'VOID' : d.type}">${d.type}</span></td><td><b>${esc(d.no)}</b></td><td>${dGR(d.date)}</td><td>${esc(custName(d.customerId))}</td><td>${esc((d.projects || []).join(', '))}</td><td class="num">${fmtE(d.total)}</td><td class="small">${st}</td><td class="small muted" style="max-width:260px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(d.file || '')}</td></tr>`;
+  }).join('') + (rows.length > show.length ? `<tr><td colspan="8" class="muted">… και ${rows.length - show.length} ακόμα — στένεψε την αναζήτηση</td></tr>` : '');
+}
+function docModal(id) {
+  const d = S.docs[id]; if (!d) return;
+  const isPay = d.type !== 'INV';
+  const al = isPay ? allocsFrom(id) : allocsTo(id);
+  const x = d.type === 'INV' ? invPaid(d) : null;
+  const opts = isPay ? openInvoices(d.customerId).map(o => `<option value="${o.d.no}">${fmtE(o.open)} ανοιχτό · ${dGR(o.d.date)}</option>`).join('') : '';
+  openModal(`${TYPE_GR[d.type]} ${d.no}`, `
+    <div class="fgrid">
+      <label>Ημερομηνία</label><input type="date" id="eDate" value="${d.date || ''}">
+      <label>Πελάτης</label><input id="eCust" list="custList" value="${esc(custName(d.customerId))}">
+      <label>Σύνολο €</label><input id="eTotal" value="${d.total}" class="num">
+      <label>ΦΠΑ €</label><input id="eVat" value="${d.vatAmt || 0}" class="num">
+      <label>Έργα</label><input id="eProj" value="${esc((d.projects || []).join(', '))}" list="projList">
+      <label>Ακυρωμένο</label><label style="justify-self:start"><input type="checkbox" id="eVoid" ${d.void ? 'checked' : ''}> δεν μετράει στα υπόλοιπα</label>
+      <label>Σημείωση</label><input id="eNote" value="${esc(d.note || '')}">
+    </div>
+    <div class="small muted">Αρχείο: ${esc(d.path || d.file || '—')}${d.custText && normName(d.custText) !== normName(custName(d.customerId)) ? ` · όνομα στο έγγραφο: «${esc(d.custText)}»` : ''}</div>
+    ${d.lines && d.lines.length ? `<div class="small" style="margin-top:6px">${d.lines.map(l => esc(l.d) + (l.a != null ? ' <b>' + fmt(l.a) + '</b>' : '')).join('<br>')}</div>` : ''}
+    <h4 style="margin:14px 0 4px">${isPay ? 'Πάει στα τιμολόγια' : `Εξοφλήσεις — ανοιχτό ${fmtE(x.open)}`}</h4>
+    <table class="alloc"><tr><th>${isPay ? 'Τιμολόγιο' : 'Από'}</th><th>Ημ/νία</th><th>Ποσό</th><th>Βάση</th><th></th></tr>
+    ${al.map(a => { const o = S.docs[isPay ? a.to : a.from] || {}; return `<tr><td>${esc(o.no || '?')}</td><td>${dGR(o.date)}</td><td class="num">${fmtE(a.amount)}</td><td class="small muted">${esc(a.basis || '')}</td><td><button class="btn sm ghost" data-delal="${a.id}">✕</button></td></tr>`; }).join('') || '<tr><td colspan="5" class="muted">—</td></tr>'}
+    </table>
+    ${isPay && (d.pending || []).length ? `<div class="small muted">Περιμένει να φορτωθούν: ${d.pending.map(p => `${esc(p.inv)} (${fmtE(p.amount)})`).join(', ')} <button class="btn sm ghost" id="pClr">ξέχασέ τα</button></div>` : ''}
+    ${isPay ? `<div class="row" style="margin-top:6px"><input id="aInv" list="mInv" placeholder="INV…" style="width:120px"><datalist id="mInv">${opts}</datalist>
+      <input id="aAmt" class="num" placeholder="ποσό" value="${Math.max(0, docUnalloc(d))}" style="width:110px"><button class="btn sm" id="aAdd">+ Αντιστοίχιση</button>
+      <button class="btn sm ghost" id="aSug">↻ Πρότεινε</button><span class="small muted">αδιάθετο: ${fmtE(docUnalloc(d))}</span></div>` : ''}
+    <div class="row" style="margin-top:14px"><button class="btn ok" id="eSave">Αποθήκευση</button><div class="sp"></div><button class="btn danger" id="eDel">Διαγραφή</button></div>`);
+  const mb = $('#mBody');
+  mb.onclick = e => {
+    const t = e.target;
+    if (t.dataset.delal) { S.allocs = S.allocs.filter(a => a.id !== t.dataset.delal); save(); renderAll(); docModal(id); }
+    else if (t.id === 'pClr') { d.pending = []; save(); renderAll(); docModal(id); }
+    else if (t.id === 'aAdd') {
+      const no = String($('#aInv').value).toUpperCase().replace(/\s+/g, '').replace(/^INV0*/, 'INV'); const inv = findDoc('INV', no); const amt = parseAmt($('#aAmt').value);
+      if (!inv) return toast('Δεν βρέθηκε το ' + no); if (!amt) return toast('Βάλε ποσό');
+      S.allocs.push({ id: uid(), from: id, to: inv.id, amount: amt, basis: 'χειροκίνητα' }); save(); renderAll(); docModal(id);
+    } else if (t.id === 'aSug') {
+      const fake = { p: { type: d.type, total: docUnalloc(d), refs: d.refs || [], settled: [], projects: d.projects, customer: custName(d.customerId), date: d.date }, cust: { mode: 'match', id: d.customerId }, allocs: [] };
+      fake.p.refs = (fake.p.refs || []).filter(no => { const i = findDoc('INV', no); return i && invPaid(i).open > 0.009; });
+      proposeAllocs(fake);
+      if (!fake.allocs.length) return toast(fake.allocWhy || 'Καμία πρόταση');
+      if (confirm(`Πρόταση: ${fake.allocs.map(a => a.inv + ' ' + fmtE(a.amount)).join(', ')}\n(${fake.allocWhy})\n\nΝα περάσει;`)) {
+        for (const a of fake.allocs) { const inv = findDoc('INV', a.inv); if (inv) S.allocs.push({ id: uid(), from: id, to: inv.id, amount: a.amount, basis: fake.allocWhy }); }
+        save(); renderAll(); docModal(id);
+      }
+    } else if (t.id === 'eSave') {
+      const cn = $('#eCust').value.trim(); let c = custByName(cn);
+      if (!c && cn) { if (!confirm(`Νέος πελάτης «${cn}»;`)) return; c = addCustomer(cn, ''); }
+      if (c) d.customerId = c.id;
+      d.date = $('#eDate').value; d.total = parseAmt($('#eTotal').value) || 0; d.vatAmt = parseAmt($('#eVat').value) || 0; d.net = r2(d.total - d.vatAmt);
+      d.projects = [...new Set(($('#eProj').value.toUpperCase().match(/\b[PS]\d{3,4}\b/g) || []))]; d.split = null; d.split = projSplit(d);
+      d.projects.forEach(p => ensureProject(p, '', d.customerId));
+      d.void = $('#eVoid').checked; d.note = $('#eNote').value;
+      save(); refreshLists(); renderAll(); closeModal(); toast('Αποθηκεύτηκε');
+    } else if (t.id === 'eDel') {
+      if (!confirm(`Διαγραφή του ${d.no} και των αντιστοιχίσεών του;`)) return;
+      S.allocs = S.allocs.filter(a => a.from !== id && a.to !== id); delete S.docs[id]; save(); renderAll(); closeModal();
+    }
+  };
+}
+
+/* ---- customers ---- */
+function renderCust() {
+  const q = $('#cSearch').value.trim().toLowerCase(), only = $('#cOnlyOpen').checked;
+  const T = custTotals();
+  const rows = Object.values(S.customers).map(c => ({ c, t: T[c.id] || { inv: 0, cn: 0, rec: 0, bal: 0, n: 0 } }))
+    .filter(x => (!q || (x.c.name + ' ' + (x.c.aliases || []).join(' ') + ' ' + x.c.vat).toLowerCase().includes(q)) && (!only || Math.abs(x.t.bal) > 0.009))
+    .sort((a, b) => b.t.bal - a.t.bal || a.c.name.localeCompare(b.c.name));
+  $('#custTbl').innerHTML = `<tr><th>Πελάτης</th><th>ΑΦΜ</th><th>Έγγραφα</th><th class="num">Τιμολογημένα</th><th class="num">Πιστωτικά</th><th class="num">Εισπράξεις</th><th class="num">Υπόλοιπο</th></tr>` +
+    rows.map(({ c, t }) => `<tr data-cust="${c.id}" style="cursor:pointer"><td><b>${esc(c.name)}</b>${(c.aliases || []).length ? `<div class="small muted">${esc(c.aliases.join(' · '))}</div>` : ''}</td><td>${esc(c.vat || '')}</td><td>${t.n}</td><td class="num">${fmt(t.inv)}</td><td class="num">${fmt(t.cn)}</td><td class="num">${fmt(t.rec)}</td><td class="num ${t.bal > 0.009 ? 'neg' : ''}"><b>${fmt(t.bal)}</b></td></tr>`).join('');
+}
+function custModal(id) {
+  const c = S.customers[id]; if (!c) return;
+  const others = Object.values(S.customers).filter(o => o.id !== id).sort((a, b) => similarity(c.name, b.name) - similarity(c.name, a.name)).slice(0, 400);
+  openModal('Πελάτης', `<div class="fgrid">
+      <label>Όνομα</label><input id="cName" value="${esc(c.name)}">
+      <label>ΑΦΜ</label><input id="cVat" value="${esc(c.vat || '')}">
+      <label>Σημείωση</label><input id="cNote" value="${esc(c.note || '')}">
+    </div>
+    <div><b>Άλλα ονόματα (ψευδώνυμα)</b> <span class="small muted">— όταν ένα έγγραφο γράφει κάποιο από αυτά, πάει σε αυτόν τον πελάτη</span>
+      <div class="sugg">${(c.aliases || []).map((a, i) => `<button data-ral="${i}">${esc(a)} ✕</button>`).join('') || '<span class="muted small">—</span>'}</div>
+      <div class="row" style="margin-top:6px"><input id="cAlias" placeholder="Νέο ψευδώνυμο"><button class="btn sm ghost" id="cAddAl">+</button></div></div>
+    <div style="margin-top:12px"><b>Συγχώνευση</b> <span class="small muted">— όλα τα έγγραφα του άλλου πελάτη περνάνε σε αυτόν</span>
+      <div class="row"><select id="cMerge" style="max-width:420px">${others.map(o => `<option value="${o.id}">${esc(o.name)} (${Math.round(similarity(c.name, o.name) * 100)}%)</option>`).join('')}</select><button class="btn sm ghost" id="cDoMerge">Συγχώνευσε εδώ</button></div></div>
+    <div class="row" style="margin-top:14px"><button class="btn ok" id="cSave">Αποθήκευση</button><button class="btn ghost" id="cStmt">Καρτέλα πελάτη</button><div class="sp"></div><button class="btn danger" id="cDel">Διαγραφή</button></div>`);
+  $('#mBody').onclick = e => {
+    const t = e.target;
+    if (t.dataset.ral != null) { c.aliases.splice(+t.dataset.ral, 1); save(); custModal(id); }
+    else if (t.id === 'cAddAl') { addAlias(c, $('#cAlias').value); save(); custModal(id); }
+    else if (t.id === 'cDoMerge') { const o = S.customers[$('#cMerge').value]; if (o && confirm(`Συγχώνευση του «${o.name}» στον «${c.name}»;`)) { mergeCust(o.id, id); custModal(id); } }
+    else if (t.id === 'cSave') { const old = c.name; c.name = $('#cName').value.trim() || c.name; if (old !== c.name) addAlias(c, old); c.vat = $('#cVat').value.trim(); c.note = $('#cNote').value; save(); refreshLists(); renderAll(); closeModal(); }
+    else if (t.id === 'cStmt') { closeModal(); showStatement('cust', c.name); }
+    else if (t.id === 'cDel') {
+      const n = docsArr().filter(d => d.customerId === id).length;
+      if (n) return toast(`Έχει ${n} έγγραφα — συγχώνευσέ τον σε άλλον πελάτη`);
+      delete S.customers[id]; save(); refreshLists(); renderAll(); closeModal();
+    }
+  };
+}
+function mergeCust(fromId, toId) {
+  const a = S.customers[fromId], b = S.customers[toId]; if (!a || !b || a === b) return;
+  for (const d of docsArr()) if (d.customerId === fromId) d.customerId = toId;
+  for (const p of Object.values(S.projects)) if (p.customerId === fromId) p.customerId = toId;
+  addAlias(b, a.name); (a.aliases || []).forEach(x => addAlias(b, x));
+  if (!b.vat && a.vat) b.vat = a.vat;
+  for (const q of S.queue) if (q.cust && q.cust.id === fromId) q.cust.id = toId;
+  delete S.customers[fromId];
+  save(); refreshLists(); renderAll(); toast(`Συγχωνεύτηκε: ${a.name} → ${b.name}`);
+}
+function dupePairs() {
+  const C = Object.values(S.customers), out = [];
+  for (let i = 0; i < C.length; i++) for (let j = i + 1; j < C.length; j++) {
+    let s = similarity(C[i].name, C[j].name);
+    if (C[i].vat && C[i].vat === C[j].vat) s = Math.max(s, 0.97);
+    if (s >= 0.8) out.push({ a: C[i], b: C[j], s });
+  }
+  return out.sort((x, y) => y.s - x.s);
+}
+
+/* ---- projects ---- */
+function renderProj() {
+  const q = $('#pSearch').value.trim().toLowerCase(), only = $('#pOnlyOpen').checked;
+  const T = projTotals();
+  const codes = new Set([...Object.keys(S.projects), ...Object.keys(T)]);
+  const rows = [...codes].map(code => ({ code, p: S.projects[code] || { code, title: '', customerId: '' }, t: T[code] || { inv: 0, cn: 0, rec: 0, bal: 0 } }))
+    .filter(x => (!q || `${x.code} ${x.p.title} ${custName(x.p.customerId)}`.toLowerCase().includes(q)) && (!only || Math.abs(x.t.bal) > 0.009))
+    .sort((a, b) => noNum(b.code) - noNum(a.code));
+  const anyFee = rows.some(x => x.p.fee);
+  $('#projTbl').innerHTML = `<tr><th>Έργο</th><th>Τίτλος</th><th>Πελάτης</th>${anyFee ? '<th class="num">Αμοιβή</th>' : ''}<th class="num">Τιμολογημένα</th><th class="num">Πιστωτικά</th><th class="num">Εισπράξεις</th><th class="num">Υπόλοιπο</th>${anyFee ? '<th class="num">Προς τιμολόγηση</th>' : ''}</tr>` +
+    rows.map(({ code, p, t }) => `<tr data-proj="${esc(code)}" style="cursor:pointer"><td><b>${esc(code || '— χωρίς έργο')}</b></td><td>${esc(p.title)}</td><td>${esc(p.customerId ? custName(p.customerId) : '')}</td>${anyFee ? `<td class="num">${p.fee ? fmt(p.fee) : ''}</td>` : ''}<td class="num">${fmt(t.inv)}</td><td class="num">${fmt(t.cn)}</td><td class="num">${fmt(t.rec)}</td><td class="num ${t.bal > 0.009 ? 'neg' : ''}"><b>${fmt(t.bal)}</b></td>${anyFee ? `<td class="num">${p.fee ? fmt(p.fee - t.inv + t.cn) : ''}</td>` : ''}</tr>`).join('');
+}
+function projModal(code) {
+  const p = S.projects[code] || ensureProject(code, '', '');
+  openModal('Έργο ' + code, `<div class="fgrid">
+    <label>Τίτλος</label><input id="pjT" value="${esc(p.title || '')}">
+    <label>Πελάτης</label><input id="pjC" list="custList" value="${esc(p.customerId ? custName(p.customerId) : '')}">
+    <label>Αμοιβή έργου €</label><input id="pjF" class="num" value="${p.fee ?? ''}" placeholder="(προαιρετικό)">
+  </div><div class="row"><button class="btn ok" id="pjS">Αποθήκευση</button><button class="btn ghost" id="pjSt">Καρτέλα έργου</button></div>`);
+  $('#mBody').onclick = e => {
+    if (e.target.id === 'pjS') { p.title = $('#pjT').value; const c = custByName($('#pjC').value); p.customerId = c ? c.id : p.customerId; p.fee = parseAmt($('#pjF').value); save(); renderAll(); closeModal(); }
+    if (e.target.id === 'pjSt') { closeModal(); showStatement('proj', code); }
+  };
+}
+
+/* ---- reports ---- */
+function periodPresets() {
+  const y = new Date().getFullYear(), o = [['all', 'Όλα'], ['ytd', 'Φέτος'], ['y-1', 'Πέρυσι']];
+  const q = Math.floor(new Date().getMonth() / 3);
+  for (let i = 0; i < 6; i++) { let qq = q - i, yy = y; while (qq < 0) { qq += 4; yy--; } o.push([`q${yy}-${qq}`, `Q${qq + 1} ${yy}`]); }
+  for (let yy = y - 2; yy >= 2019; yy--) o.push([`y${yy}`, String(yy)]);
+  o.push(['custom', 'Άλλο…']);
+  return o;
+}
+function applyPreset(v) {
+  const y = new Date().getFullYear(); let f = '', t = '';
+  if (v === 'ytd') { f = `${y}-01-01`; t = today(); }
+  else if (v === 'y-1') { f = `${y - 1}-01-01`; t = `${y - 1}-12-31`; }
+  else if (/^y\d{4}$/.test(v)) { f = `${v.slice(1)}-01-01`; t = `${v.slice(1)}-12-31`; }
+  else if (/^q/.test(v)) { const [yy, qq] = v.slice(1).split('-').map(Number); f = `${yy}-${String(qq * 3 + 1).padStart(2, '0')}-01`; const e = new Date(Date.UTC(yy, qq * 3 + 3, 0)); t = e.toISOString().slice(0, 10); }
+  if (v !== 'custom') { $('#rFrom').value = f; $('#rTo').value = t; }
+}
+function showStatement(by, key) {
+  go('rep'); $('#rBy').value = by; $('#rKind').value = 'det'; $('#rFilter').value = key; $('#rPreset').value = 'all'; applyPreset('all'); renderRep();
+}
+function groupKeys(by) {
+  const flt = $('#rFilter').value.trim();
+  if (!flt) return null;
+  if (by === 'cust') { const c = custByName(flt); if (c) return new Set([c.id]); return new Set(Object.values(S.customers).filter(c => c.name.toLowerCase().includes(flt.toLowerCase())).map(c => c.id)); }
+  const code = flt.toUpperCase().match(/\b[PS]\d{3,4}\b/);
+  if (code) return new Set([code[0]]);
+  return new Set(Object.values(S.projects).filter(p => (p.code + ' ' + p.title).toLowerCase().includes(flt.toLowerCase())).map(p => p.code));
+}
+/* movements: every live document turned into rows {key,date,doc,dr,cr} for the grouping */
+function movements(by) {
+  const M = [];
+  for (const d of docsArr()) {
+    if (!live(d)) continue;
+    if (by === 'cust') M.push({ key: d.customerId, date: d.date, d, dr: d.type === 'INV' ? d.total : 0, cr: d.type === 'INV' ? 0 : d.total });
+    else {
+      const parts = d.type === 'INV' ? projSplit(d) : flowSplit(d);
+      for (const x of parts) M.push({ key: x.p, date: d.date, d, dr: d.type === 'INV' ? x.amount : 0, cr: d.type === 'INV' ? 0 : x.amount });
+    }
+  }
+  return M;
+}
+const keyName = (by, k) => by === 'cust' ? custName(k) : (k ? `${k}${S.projects[k] && S.projects[k].title ? ' — ' + S.projects[k].title : ''}${S.projects[k] && S.projects[k].customerId ? ' · ' + custName(S.projects[k].customerId) : ''}` : '— χωρίς έργο');
+let REP = null;   // last report as sheets for Excel: [{name, rows:[[...]]}]
+function renderRep() {
+  const by = $('#rBy').value, kind = $('#rKind').value, fr = $('#rFrom').value, to = $('#rTo').value || today();
+  const keys = groupKeys(by), hide = $('#rHideZero').checked;
+  const out = $('#repOut');
+  const title = { sum: 'Summary', det: 'Αναλυτικό — καρτέλα', open: 'Ανοιχτά τιμολόγια', aging: 'Ενηλικίωση υπολοίπων' }[kind] + (by === 'cust' ? ' ανά πελάτη' : ' ανά έργο');
+  const per = kind === 'open' || kind === 'aging' ? `κατάσταση στις ${dGR(to)}` : `περίοδος ${fr ? dGR(fr) : 'αρχή'} – ${dGR(to)}`;
+  const head = `<h2>${title}</h2><div class="meta">${esc(S.settings.ownName || '')} · ${per}${$('#rFilter').value ? ' · ' + esc($('#rFilter').value) : ''} · εκτύπωση ${dGR(today())}</div>`;
+  const inKeys = k => !keys || keys.has(k);
+  REP = { title, sheets: [] };
+  if (kind === 'sum' || kind === 'det') {
+    const M = movements(by).filter(m => inKeys(m.key));
+    const G = {};
+    for (const m of M) {
+      const g = G[m.key] = G[m.key] || { open: 0, inv: 0, cn: 0, rec: 0, rows: [] };
+      if (fr && m.date < fr) { g.open += m.dr - m.cr; continue; }
+      if (m.date > to) continue;
+      if (m.d.type === 'INV') g.inv += m.dr; else if (m.d.type === 'CN') g.cn += m.cr; else g.rec += m.cr;
+      g.rows.push(m);
+    }
+    let list = Object.entries(G).map(([k, g]) => ({ k, g, close: r2(g.open + g.inv - g.cn - g.rec) }));
+    if (hide) list = list.filter(x => x.g.rows.length || Math.abs(x.close) > 0.009);
+    list.sort((a, b) => keyName(by, a.k).localeCompare(keyName(by, b.k), 'el'));
+    const tot = list.reduce((t, x) => { t.open += x.g.open; t.inv += x.g.inv; t.cn += x.g.cn; t.rec += x.g.rec; t.close += x.close; return t; }, { open: 0, inv: 0, cn: 0, rec: 0, close: 0 });
+    const sumRows = [[by === 'cust' ? 'Πελάτης' : 'Έργο', 'Από μεταφορά', 'Τιμολογημένα', 'Πιστωτικά', 'Εισπράξεις', 'Υπόλοιπο']]
+      .concat(list.map(x => [keyName(by, x.k), r2(x.g.open), r2(x.g.inv), r2(x.g.cn), r2(x.g.rec), x.close]))
+      .concat([['ΣΥΝΟΛΟ', r2(tot.open), r2(tot.inv), r2(tot.cn), r2(tot.rec), r2(tot.close)]]);
+    const detRows = [[by === 'cust' ? 'Πελάτης' : 'Έργο', 'Ημερομηνία', 'Είδος', 'Αριθμός', 'Περιγραφή', 'Χρέωση', 'Πίστωση', 'Υπόλοιπο']];
+    let html = head;
+    if (kind === 'sum') {
+      html += `<table class="tbl"><tr>${sumRows[0].map((h, i) => `<th class="${i ? 'num' : ''}">${h}</th>`).join('')}</tr>` +
+        list.map(x => `<tr><td><a href="#" data-drill="${esc(by === 'cust' ? custName(x.k) : x.k)}">${esc(keyName(by, x.k))}</a></td><td class="num">${fmt(x.g.open)}</td><td class="num">${fmt(x.g.inv)}</td><td class="num">${fmt(x.g.cn)}</td><td class="num">${fmt(x.g.rec)}</td><td class="num ${x.close > 0.009 ? 'neg' : ''}"><b>${fmt(x.close)}</b></td></tr>`).join('') +
+        `<tr class="tot"><td>ΣΥΝΟΛΟ (${list.length})</td><td class="num">${fmt(tot.open)}</td><td class="num">${fmt(tot.inv)}</td><td class="num">${fmt(tot.cn)}</td><td class="num">${fmt(tot.rec)}</td><td class="num">${fmt(tot.close)}</td></tr></table>`;
+    }
+    for (const x of list) {
+      let bal = x.g.open;
+      const rr = x.g.rows.sort((a, b) => (a.date || '').localeCompare(b.date || '') || ({ INV: 0, CN: 1, REC: 2 }[a.d.type] - { INV: 0, CN: 1, REC: 2 }[b.d.type]));
+      const name = keyName(by, x.k);
+      if (fr) detRows.push([name, fr, '', '', 'Από μεταφορά', '', '', r2(bal)]);
+      const lines = rr.map(m => {
+        bal = r2(bal + m.dr - m.cr);
+        const d = m.d, desc = d.type === 'INV' ? `${by === 'cust' ? (d.projects || []).join(', ') + ' ' : ''}${d.projectTitle || (d.lines[0] && d.lines[0].d) || ''}`.trim()
+          : `${allocsFrom(d.id).map(a => (S.docs[a.to] || {}).no).filter(Boolean).join(', ') || 'χωρίς αντιστοίχιση'}${by === 'cust' && d.projects && d.projects.length ? ' · ' + d.projects.join(', ') : ''}`;
+        detRows.push([name, d.date, TYPE_GR[d.type], d.no, desc, m.dr ? r2(m.dr) : '', m.cr ? r2(m.cr) : '', bal]);
+        return `<tr data-doc="${d.id}" style="cursor:pointer"><td>${dGR(d.date)}</td><td><span class="tp ${d.type}">${d.type}</span> ${esc(d.no)}</td><td class="small">${esc(desc)}</td><td class="num">${m.dr ? fmt(m.dr) : ''}</td><td class="num">${m.cr ? fmt(m.cr) : ''}</td><td class="num">${fmt(bal)}</td></tr>`;
+      }).join('');
+      if (kind === 'det') html += `<div class="grp">${esc(name)}</div><table class="tbl"><tr><th>Ημ/νία</th><th>Έγγραφο</th><th>Περιγραφή</th><th class="num">Χρέωση</th><th class="num">Πίστωση</th><th class="num">Υπόλοιπο</th></tr>
+        ${fr ? `<tr class="sub"><td>${dGR(fr)}</td><td colspan="4">Από μεταφορά</td><td class="num">${fmt(x.g.open)}</td></tr>` : ''}${lines}
+        <tr class="tot"><td colspan="3">Σύνολα</td><td class="num">${fmt(x.g.inv)}</td><td class="num">${fmt(x.g.cn + x.g.rec)}</td><td class="num">${fmt(x.close)}</td></tr></table>`;
+    }
+    if (kind === 'det') html += `<table class="tbl" style="margin-top:14px"><tr class="tot"><td>ΓΕΝΙΚΟ ΣΥΝΟΛΟ (${list.length})</td><td class="num">Χρέωση ${fmt(tot.inv)}</td><td class="num">Πίστωση ${fmt(tot.cn + tot.rec)}</td><td class="num">Υπόλοιπο ${fmt(tot.close)}</td></tr></table>`;
+    if (!list.length) html += '<div class="muted">Δεν υπάρχουν κινήσεις.</div>';
+    out.innerHTML = html;
+    REP.sheets = kind === 'sum' ? [{ name: 'Summary', rows: sumRows }, { name: 'Αναλυτικό', rows: detRows }] : [{ name: 'Αναλυτικό', rows: detRows }, { name: 'Summary', rows: sumRows }];
+    return;
+  }
+  // open invoices / aging, as of `to`
+  const inv = docsArr().filter(d => d.type === 'INV' && live(d) && d.date <= to).map(d => ({ d, x: invPaid(d, to) })).filter(o => o.x.open > 0.009);
+  const keyOf = o => by === 'cust' ? [{ k: o.d.customerId, f: 1 }] : projSplit(o.d).map(s => ({ k: s.p, f: s.amount / (o.d.total || 1) }));
+  const G = {};
+  for (const o of inv) for (const { k, f } of keyOf(o)) { if (!inKeys(k)) continue; (G[k] = G[k] || []).push({ ...o, f }); }
+  // unallocated receipts / credits (reduce the net balance)
+  const U = {};
+  for (const d of docsArr()) {
+    if (d.type === 'INV' || !live(d) || d.date > to) continue;
+    const used = allocsFrom(d.id).filter(a => { const i = S.docs[a.to]; return i && i.date <= to; }).reduce((s, a) => s + a.amount, 0);
+    const un = r2(d.total - used); if (un <= 0.009) continue;
+    const k = by === 'cust' ? d.customerId : (d.projects || [])[0] || '';
+    if (inKeys(k)) U[k] = r2((U[k] || 0) + un);
+  }
+  const allK = [...new Set([...Object.keys(G), ...Object.keys(U)])].sort((a, b) => keyName(by, a).localeCompare(keyName(by, b), 'el'));
+  let html = head;
+  if (kind === 'open') {
+    const rows = [[by === 'cust' ? 'Πελάτης' : 'Έργο', 'Τιμολόγιο', 'Ημερομηνία', 'Έργα', 'Σύνολο', 'Εισπράχθηκε', 'Πιστωτικά', 'Ανοιχτό', 'Ημέρες']];
+    let T = 0;
+    for (const k of allK) {
+      const L = (G[k] || []).sort((a, b) => a.d.date.localeCompare(b.d.date)); if (!L.length) continue;
+      const st = L.reduce((s, o) => s + o.x.open * o.f, 0); T += st;
+      html += `<div class="grp">${esc(keyName(by, k))} — ${fmtE(st)}${U[k] ? ` <span class="small muted">(αδιάθετες εισπράξεις ${fmtE(U[k])})</span>` : ''}</div><table class="tbl"><tr><th>Τιμολόγιο</th><th>Ημ/νία</th><th>Έργα</th><th class="num">Σύνολο</th><th class="num">Εισπράχθηκε</th><th class="num">Πιστωτικά</th><th class="num">Ανοιχτό</th><th class="num">Ημέρες</th></tr>` +
+        L.map(o => { const days = Math.round((new Date(to) - new Date(o.d.date)) / 864e5); rows.push([keyName(by, k), o.d.no, o.d.date, (o.d.projects || []).join(', '), r2(o.d.total * o.f), r2(o.x.rec * o.f), r2(o.x.cn * o.f), r2(o.x.open * o.f), days]);
+          return `<tr data-doc="${o.d.id}" style="cursor:pointer"><td>${esc(o.d.no)}</td><td>${dGR(o.d.date)}</td><td>${esc((o.d.projects || []).join(', '))}</td><td class="num">${fmt(o.d.total * o.f)}</td><td class="num">${fmt(o.x.rec * o.f)}</td><td class="num">${fmt(o.x.cn * o.f)}</td><td class="num"><b>${fmt(o.x.open * o.f)}</b></td><td class="num">${days}</td></tr>`; }).join('') + '</table>';
+    }
+    html += `<table class="tbl" style="margin-top:14px"><tr class="tot"><td>ΣΥΝΟΛΟ ΑΝΟΙΧΤΩΝ</td><td class="num">${fmtE(T)}</td></tr></table>`;
+    REP.sheets = [{ name: 'Ανοιχτά', rows }];
+  } else {
+    const rows = [[by === 'cust' ? 'Πελάτης' : 'Έργο', ...BUCKETS.map(b => b + ' ημ.'), 'Ανοιχτά τιμολόγια', 'Αδιάθετες εισπράξεις', 'Καθαρό υπόλοιπο']];
+    const tot = [0, 0, 0, 0, 0, 0, 0, 0];
+    let body = '';
+    for (const k of allK) {
+      const b = [0, 0, 0, 0, 0];
+      for (const o of G[k] || []) b[bucket(o.d.date, to)] += o.x.open * o.f;
+      const s = b.reduce((a, v) => a + v, 0), u = U[k] || 0, net = s - u;
+      if (hide && Math.abs(s) < 0.01 && Math.abs(u) < 0.01) continue;
+      [...b, s, u, net].forEach((v, i) => tot[i] += v);
+      rows.push([keyName(by, k), ...b.map(r2), r2(s), r2(u), r2(net)]);
+      body += `<tr><td><a href="#" data-drill="${esc(by === 'cust' ? custName(k) : k)}">${esc(keyName(by, k))}</a></td>${b.map(v => `<td class="num">${v ? fmt(v) : ''}</td>`).join('')}<td class="num"><b>${fmt(s)}</b></td><td class="num">${u ? fmt(u) : ''}</td><td class="num ${net > 0.009 ? 'neg' : ''}"><b>${fmt(net)}</b></td></tr>`;
+    }
+    rows.push(['ΣΥΝΟΛΟ', ...tot.map(r2)]);
+    html += `<table class="tbl"><tr><th>${by === 'cust' ? 'Πελάτης' : 'Έργο'}</th>${BUCKETS.map(b => `<th class="num">${b}</th>`).join('')}<th class="num">Ανοιχτά</th><th class="num">Αδιάθετες εισπρ.</th><th class="num">Καθαρό</th></tr>${body}<tr class="tot"><td>ΣΥΝΟΛΟ</td>${tot.map(v => `<td class="num">${fmt(v)}</td>`).join('')}</tr></table>`;
+    REP.sheets = [{ name: 'Ενηλικίωση', rows }];
+  }
+  out.innerHTML = html;
+}
+async function exportXlsx(sheets, name) {
+  await needXlsx();
+  const wb = XLSX.utils.book_new();
+  for (const s of sheets) {
+    const rows = s.rows.map(r => r.map(v => typeof v === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(v) ? new Date(v + 'T00:00:00') : v));
+    const ws = XLSX.utils.aoa_to_sheet(rows, { cellDates: true, dateNF: 'dd/mm/yyyy' });
+    const w = s.rows[0].map((_, i) => ({ wch: Math.min(60, Math.max(10, ...s.rows.slice(0, 300).map(r => String(r[i] ?? '').length + 2))) }));
+    ws['!cols'] = w;
+    // number format for numeric cells
+    const rg = XLSX.utils.decode_range(ws['!ref']);
+    for (let R = 1; R <= rg.e.r; R++) for (let C = 0; C <= rg.e.c; C++) { const c = ws[XLSX.utils.encode_cell({ r: R, c: C })]; if (c && c.t === 'n') c.z = '#,##0.00'; }
+    ws['!autofilter'] = { ref: XLSX.utils.encode_range({ s: { r: 0, c: 0 }, e: { r: 0, c: rg.e.c } }) };
+    XLSX.utils.book_append_sheet(wb, ws, s.name.slice(0, 31));
+  }
+  const out = XLSX.write(wb, { bookType: 'xlsx', type: 'array' });
+  download(name, new Blob([out], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }));
+}
+
+/* ---- todo ---- */
+function renderTodo() {
+  const un = docsArr().filter(d => d.type !== 'INV' && live(d) && docUnalloc(d) > 0.009).sort((a, b) => (b.date || '').localeCompare(a.date || ''));
+  $('#todoUnalloc').innerHTML = un.length ? `<table class="tbl"><tr><th>Έγγραφο</th><th>Ημ/νία</th><th>Πελάτης</th><th>Έργα</th><th class="num">Ποσό</th><th class="num">Αδιάθετο</th><th>Ανοιχτά τιμολόγια πελάτη</th></tr>` +
+    un.slice(0, 400).map(d => { const op = openInvoices(d.customerId); return `<tr data-doc="${d.id}" style="cursor:pointer"><td><span class="tp ${d.type}">${d.type}</span> ${esc(d.no)}</td><td>${dGR(d.date)}</td><td>${esc(custName(d.customerId))}</td><td>${esc((d.projects || []).join(', '))}</td><td class="num">${fmt(d.total)}</td><td class="num neg">${fmt(docUnalloc(d))}</td><td class="small">${(d.pending || []).length ? `<span class="muted">περιμένει να φορτωθεί ${d.pending.map(p => esc(p.inv)).join(', ')}</span><br>` : ''}${op.slice(0, 5).map(o => `${o.d.no} ${fmtE(o.open)}`).join(' · ') || '<span class="muted">κανένα ανοιχτό</span>'}</td></tr>`; }).join('') + '</table>' : '<div class="muted">Όλα αντιστοιχισμένα 👍</div>';
+  const ov = docsArr().filter(d => d.type === 'INV' && live(d) && invPaid(d).open < -0.009);
+  $('#todoOver').innerHTML = ov.length ? `<table class="tbl">${ov.map(d => `<tr data-doc="${d.id}" style="cursor:pointer"><td>${esc(d.no)}</td><td>${esc(custName(d.customerId))}</td><td class="num">${fmtE(d.total)}</td><td class="num neg">${fmtE(invPaid(d).open)}</td></tr>`).join('')}</table>` : '<div class="muted">Κανένα</div>';
+  const dp = dupePairs();
+  $('#todoDupes').innerHTML = dp.length ? `<table class="tbl">${dp.slice(0, 100).map(x => `<tr><td>${esc(x.a.name)}</td><td>${esc(x.b.name)}</td><td class="num">${Math.round(x.s * 100)}%</td><td><button class="btn sm ghost" data-merge="${x.b.id}>${x.a.id}">← συγχώνευση</button> <button class="btn sm ghost" data-merge="${x.a.id}>${x.b.id}">συγχώνευση →</button></td></tr>`).join('')}</table>` : '<div class="muted">Κανένα</div>';
+  const n = un.length + ov.length; $('#tdCount').textContent = n || '';
+}
+
+/* ---- settings / dropbox ---- */
+function renderSet() {
+  $('#ownName').value = S.settings.ownName || ''; $('#ownVat').value = S.settings.ownVat || '';
+  $('#dataStats').textContent = `${docsArr().length} έγγραφα · ${Object.keys(S.customers).length} πελάτες · ${Object.keys(S.projects).length} έργα · ${S.allocs.length} αντιστοιχίσεις · ${S.queue.length} στην ουρά · έκδοση ${APP_VER}`;
+  const b = $('#dbxBox');
+  if (!S.dbx) b.innerHTML = `<p class="small muted">Συγχρονισμός με το Dropbox σου ώστε να το ανοίγεις από PC και κινητό. Χρειάζεται το App key της Dropbox εφαρμογής σου, με Redirect URI: <code>${esc(redirectUri())}</code></p>
+      <div class="row"><input id="dbxKey" placeholder="Dropbox App key" style="width:260px"><button class="btn" id="dbxGo">Σύνδεση</button></div>`;
+  else b.innerHTML = `<div class="row"><span>✓ Συνδεδεμένο · αρχείο <code>${DBX_FILE}</code> · τελευταίο ανέβασμα ${S.dbx.lastPush ? new Date(S.dbx.lastPush).toLocaleString('el-GR') : '—'}</span><div class="sp"></div>
+      <button class="btn sm" id="dbxPush">⬆ Ανέβασε τώρα</button><button class="btn sm ghost" id="dbxPull">⬇ Φέρε από Dropbox</button><button class="btn sm danger" id="dbxOff">Αποσύνδεση</button></div>`;
+}
+const DBX_FILE = '/eispraktea.json';
+const redirectUri = () => location.origin + location.pathname;
+function b64url(buf) { return btoa(String.fromCharCode(...new Uint8Array(buf))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''); }
+async function dbxConnect(key) {
+  const ver = b64url(crypto.getRandomValues(new Uint8Array(32)));
+  const ch = b64url(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(ver)));
+  sessionStorage.setItem('dbxPending', JSON.stringify({ ver, key }));
+  const u = new URL('https://www.dropbox.com/oauth2/authorize');
+  Object.entries({ response_type: 'code', client_id: key, redirect_uri: redirectUri(), code_challenge: ch, code_challenge_method: 'S256', token_access_type: 'offline' }).forEach(([k, v]) => u.searchParams.set(k, v));
+  location.href = u.toString();
+}
+async function dbxFinish(code) {
+  const pend = JSON.parse(sessionStorage.getItem('dbxPending') || 'null'); if (!pend) return;
+  sessionStorage.removeItem('dbxPending');
+  const r = await fetch('https://api.dropboxapi.com/oauth2/token', { method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' }, body: new URLSearchParams({ code, grant_type: 'authorization_code', client_id: pend.key, code_verifier: pend.ver, redirect_uri: redirectUri() }) });
+  if (!r.ok) { toast('Απέτυχε η σύνδεση Dropbox'); return; }
+  const j = await r.json();
+  S.dbx = { key: pend.key, refresh: j.refresh_token, token: j.access_token, exp: Date.now() + (j.expires_in || 14400) * 1000 - 60000, lastPush: 0 };
+  history.replaceState(null, '', redirectUri());
+  await save(true); await dbxPullMerge(true);
+}
+async function dbxToken() {
+  const d = S.dbx; if (d.token && Date.now() < d.exp) return d.token;
+  const r = await fetch('https://api.dropboxapi.com/oauth2/token', { method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' }, body: new URLSearchParams({ grant_type: 'refresh_token', refresh_token: d.refresh, client_id: d.key }) });
+  if (!r.ok) throw new Error('refresh ' + r.status);
+  const j = await r.json(); d.token = j.access_token; d.exp = Date.now() + (j.expires_in || 14400) * 1000 - 60000; return d.token;
+}
+async function dbxPull() {
+  const r = await fetch('https://content.dropboxapi.com/2/files/download', { method: 'POST', headers: { Authorization: 'Bearer ' + await dbxToken(), 'Dropbox-API-Arg': JSON.stringify({ path: DBX_FILE }) } });
+  if (r.status === 409) return null; if (!r.ok) throw new Error('pull ' + r.status);
+  return JSON.parse(await r.text());
+}
+async function dbxPush() {
+  const body = JSON.stringify(Object.assign({}, S, { dbx: null }));
+  const r = await fetch('https://content.dropboxapi.com/2/files/upload', { method: 'POST', headers: { Authorization: 'Bearer ' + await dbxToken(), 'Content-Type': 'application/octet-stream', 'Dropbox-API-Arg': JSON.stringify({ path: DBX_FILE, mode: 'overwrite', mute: true }) }, body });
+  if (!r.ok) throw new Error('push ' + r.status);
+  S.dbx.lastPush = Date.now();
+  const wk = new Date().toISOString().slice(0, 7);
+  if (S.dbx.lastSnap !== wk) {   // monthly snapshot
+    await fetch('https://content.dropboxapi.com/2/files/upload', { method: 'POST', headers: { Authorization: 'Bearer ' + await dbxToken(), 'Content-Type': 'application/octet-stream', 'Dropbox-API-Arg': JSON.stringify({ path: `/snapshots/eispraktea-${wk}.json`, mode: 'overwrite', mute: true }) }, body }).catch(() => {});
+    S.dbx.lastSnap = wk;
+  }
+  await IDB.set('state', JSON.parse(JSON.stringify(S)));
+  setSync('✓ Dropbox ' + new Date().toLocaleTimeString('el-GR', { hour: '2-digit', minute: '2-digit' }));
+}
+let _pushT = null;
+function schedulePush() { if (!S.dbx) return; clearTimeout(_pushT); setSync('… αλλαγές'); _pushT = setTimeout(() => dbxPush().catch(e => setSync('⚠ Dropbox: ' + e.message)), 4000); }
+function setSync(t) { $('#syncState').textContent = t; }
+async function dbxPullMerge(initial) {
+  try {
+    setSync('⇅ Dropbox…');
+    const remote = await dbxPull();
+    if (remote && (remote._modified || 0) > (S._modified || 0)) {
+      const keep = S.dbx; S = Object.assign(S, remote); S.dbx = keep;
+      await IDB.set('state', JSON.parse(JSON.stringify(S))); refreshLists(); renderAll(); renderQueue();
+      setSync('✓ Dropbox (ενημερώθηκε)');
+      if (!initial) toast('Ήρθαν νεότερα δεδομένα από το Dropbox');
+    } else { await dbxPush(); }
+  } catch (e) { console.error(e); setSync('⚠ Dropbox: ' + e.message); }
+}
+
+/* ---- tabs & wiring ---- */
+let TAB = 'dash';
+function go(t) {
+  TAB = t; $$('#tabs button').forEach(b => b.classList.toggle('on', b.dataset.tab === t));
+  $$('.tab').forEach(s => s.classList.toggle('on', s.id === 'tab-' + t));
+  renderAll();
+}
+function renderAll() {
+  if (TAB === 'dash') renderDash();
+  if (TAB === 'docs') renderDocs();
+  if (TAB === 'cust') renderCust();
+  if (TAB === 'proj') renderProj();
+  if (TAB === 'rep') renderRep();
+  if (TAB === 'todo') renderTodo();
+  if (TAB === 'set') renderSet();
+  if (TAB !== 'todo') { const n = docsArr().filter(d => d.type !== 'INV' && live(d) && docUnalloc(d) > 0.009).length; $('#tdCount').textContent = n || ''; }
+  $('#qCount').textContent = S.queue.length || '';
+}
+function bindViews() {
+  $('#tabs').onclick = e => { const b = e.target.closest('button'); if (b) go(b.dataset.tab); };
+  ['#dType', '#dSearch', '#dFrom', '#dTo', '#dStatus'].forEach(s => $(s).addEventListener('input', renderDocs));
+  $('#docsTbl').onclick = e => { const th = e.target.closest('th[data-sort]'); if (th && th.dataset.sort) { DOCSORT = { k: th.dataset.sort, dir: DOCSORT.k === th.dataset.sort ? -DOCSORT.dir : 1 }; renderDocs(); return; } const tr = e.target.closest('tr[data-doc]'); if (tr) docModal(tr.dataset.doc); };
+  $('#dExport').onclick = () => exportXlsx([{ name: 'Έγγραφα', rows: [['Είδος', 'Αριθμός', 'Ημερομηνία', 'Πελάτης', 'ΑΦΜ', 'Έργα', 'Καθαρό', 'ΦΠΑ', 'Σύνολο', 'Εισπράχθηκε/Αντιστοιχίστηκε', 'Ανοιχτό/Αδιάθετο', 'Τιμολόγια', 'Ακυρωμένο', 'Αρχείο']].concat(docRows().map(d => { const x = d.type === 'INV' ? invPaid(d) : null; return [d.type, d.no, d.date, custName(d.customerId), (S.customers[d.customerId] || {}).vat || '', (d.projects || []).join(', '), d.net, d.vatAmt, d.total, x ? r2(x.rec + x.cn) : r2(d.total - docUnalloc(d)), x ? x.open : docUnalloc(d), d.type === 'INV' ? '' : allocsFrom(d.id).map(a => (S.docs[a.to] || {}).no).join(', '), d.void ? 'ναι' : '', d.file || '']; })) }], `Έγγραφα ${today()}.xlsx`);
+  ['#cSearch', '#cOnlyOpen'].forEach(s => $(s).addEventListener('input', renderCust));
+  $('#custTbl').onclick = e => { const tr = e.target.closest('tr[data-cust]'); if (tr) custModal(tr.dataset.cust); };
+  $('#cDupes').onclick = () => go('todo');
+  ['#pSearch', '#pOnlyOpen'].forEach(s => $(s).addEventListener('input', renderProj));
+  $('#projTbl').onclick = e => { const tr = e.target.closest('tr[data-proj]'); if (tr) projModal(tr.dataset.proj); };
+  $('#rPreset').innerHTML = periodPresets().map(([v, l]) => `<option value="${v}">${l}</option>`).join('');
+  $('#rPreset').onchange = () => { applyPreset($('#rPreset').value); renderRep(); };
+  ['#rBy', '#rKind', '#rFrom', '#rTo', '#rFilter', '#rHideZero'].forEach(s => $(s).addEventListener('change', () => { if (s === '#rFrom' || s === '#rTo') $('#rPreset').value = 'custom'; if (s === '#rBy') { $('#rFilter').value = ''; fillRepFilter(); } renderRep(); }));
+  $('#rFilter').addEventListener('focus', fillRepFilter);
+  $('#repOut').onclick = e => { const a = e.target.closest('[data-drill]'); if (a) { e.preventDefault(); $('#rFilter').value = a.dataset.drill; $('#rKind').value = 'det'; renderRep(); return; } const tr = e.target.closest('tr[data-doc]'); if (tr) docModal(tr.dataset.doc); };
+  $('#rXlsx').onclick = () => REP && exportXlsx(REP.sheets, `${REP.title}${$('#rFilter').value ? ' - ' + $('#rFilter').value.replace(/[\\/:*?"<>|]/g, '') : ''} ${today()}.xlsx`);
+  $('#rPdf').onclick = () => { go('rep'); setTimeout(() => window.print(), 100); };
+  $('#dashDebtors').onclick = e => { const a = e.target.closest('[data-stmt]'); if (a) { e.preventDefault(); showStatement('cust', custName(a.dataset.stmt)); } };
+  $('#tab-todo').onclick = e => { const m = e.target.closest('[data-merge]'); if (m) { const [f, t] = m.dataset.merge.split('>'); if (confirm(`Συγχώνευση «${custName(f)}» → «${custName(t)}»;`)) mergeCust(f, t); return; } const tr = e.target.closest('tr[data-doc]'); if (tr) docModal(tr.dataset.doc); };
+  $('#ownName').onchange = () => { S.settings.ownName = $('#ownName').value; save(); };
+  $('#ownVat').onchange = () => { S.settings.ownVat = $('#ownVat').value; save(); };
+  $('#bkExport').onclick = () => download(`eispraktea-${today()}.json`, new Blob([JSON.stringify(Object.assign({}, S, { dbx: null }))], { type: 'application/json' }));
+  $('#bkImport').onchange = async e => { const f = e.target.files[0]; if (!f) return; try { const j = JSON.parse(await f.text()); if (!j.docs) throw new Error('δεν είναι αντίγραφο'); if (!confirm('Να αντικατασταθούν όλα τα δεδομένα με το αντίγραφο;')) return; const keep = S.dbx; S = Object.assign(S, j); S.dbx = keep; await save(true); refreshLists(); renderAll(); renderQueue(); toast('Επαναφέρθηκε'); } catch (er) { toast('Σφάλμα: ' + er.message); } e.target.value = ''; };
+  $('#wipe').onclick = async () => { if (!confirm('Διαγραφή ΟΛΩΝ των δεδομένων (έγγραφα, πελάτες, έργα, ουρά);')) return; if (!confirm('Σίγουρα; Δεν αναιρείται (εκτός αν έχεις αντίγραφο ή Dropbox snapshot).')) return; const keep = S.dbx; S.customers = {}; S.projects = {}; S.docs = {}; S.allocs = []; S.queue = []; S.dbx = keep; await save(true); refreshLists(); renderAll(); renderQueue(); };
+  $('#dbxBox').onclick = e => {
+    if (e.target.id === 'dbxGo') { const k = $('#dbxKey').value.trim(); if (k) dbxConnect(k); }
+    if (e.target.id === 'dbxPush') dbxPush().then(() => { toast('Ανέβηκε'); renderSet(); }).catch(er => toast(er.message));
+    if (e.target.id === 'dbxPull') dbxPullMerge(false);
+    if (e.target.id === 'dbxOff') { if (confirm('Αποσύνδεση Dropbox;')) { S.dbx = null; save(); renderSet(); setSync(''); } }
+  };
+  $('#syncState').onclick = () => S.dbx && dbxPullMerge(false);
+  $('#modal').addEventListener('click', e => { if (e.target.id === 'modal') closeModal(); });
+  document.addEventListener('keydown', e => { if (e.key === 'Escape') closeModal(); });
+}
+function fillRepFilter() {
+  const by = $('#rBy').value;
+  $('#rFilterList').innerHTML = by === 'cust' ? Object.values(S.customers).sort((a, b) => a.name.localeCompare(b.name)).map(c => `<option value="${esc(c.name)}">`).join('')
+    : Object.values(S.projects).sort((a, b) => noNum(a.code) - noNum(b.code)).map(p => `<option value="${esc(p.code)}">${esc(p.title)}</option>`).join('');
+}
+(async function init() {
+  await load();
+  bindImport(); bindViews(); refreshLists();
+  applyPreset('all');
+  const code = new URLSearchParams(location.search).get('code');
+  if (code) await dbxFinish(code);
+  else if (S.dbx) dbxPullMerge(true);
+  go(S.queue.length ? 'imp' : 'dash');
+  renderQueue();
+})();
+
+</script></body></html>
