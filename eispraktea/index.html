@@ -95,6 +95,13 @@ label{display:inline-flex;align-items:center;gap:6px}
   @page{size:A4;margin:12mm}
 }
 
+#dropAll{position:fixed;inset:0;z-index:9999;display:none;align-items:center;justify-content:center;text-align:center;
+  background:rgba(238,245,251,.94);outline:3px dashed var(--acc);outline-offset:-16px;font-size:14px;color:#334;pointer-events:none}
+#dropAll.on{display:flex}
+#dropAll .big{font-size:24px;font-weight:700;margin-bottom:6px;color:var(--acc)}
+.fgrid label.chk{display:flex;align-items:center;gap:8px;justify-self:start;white-space:nowrap;font-weight:400}
+.fgrid label.chk input{width:auto;margin:0}
+
 </style></head><body>
 <header class="top">
   <div class="brand">💶 <b>Εισπρακτέα</b> <span class="muted small">τιμολόγια · αποδείξεις · πιστωτικά</span></div>
@@ -129,7 +136,7 @@ label{display:inline-flex;align-items:center;gap:6px}
 <section id="tab-imp" class="tab">
   <div class="card drop" id="drop">
     <div class="dropin">
-      <div class="big">📥 Ρίξε εδώ PDF / Excel ή φακέλους</div>
+      <div class="big">📥 Ρίξε PDF / Excel ή φακέλους — οπουδήποτε στο παράθυρο</div>
       <div class="muted">Τιμολόγια (INV), αποδείξεις είσπραξης (REC), πιστωτικά (CN) — όσα θες μαζί. Φάκελος «faulty» / «ακυρωμένα» → ακυρωμένα.</div>
       <div class="row center" style="margin-top:10px">
         <label class="btn">Αρχεία…<input type="file" id="fileIn" multiple accept=".pdf,.xlsx,.xls,.csv" hidden></label>
@@ -986,7 +993,7 @@ function renderDetail() {
       <label>ΦΠΑ €</label><input data-f="vatAmt" value="${p.vatAmt ?? ''}" class="num">
       <label>Έργα</label><input data-f="projects" value="${esc((p.projects || []).join(', '))}" list="projList" placeholder="P123, P124">
       <label>Τίτλος έργου</label><input data-f="projectTitle" value="${esc(p.projectTitle || '')}">
-      <label>Ακυρωμένο</label><label style="justify-self:start"><input type="checkbox" data-f="void" ${p.void ? 'checked' : ''}> δεν μετράει στα υπόλοιπα</label>
+      <label>Ακυρωμένο</label><label class="chk"><input type="checkbox" data-f="void" ${p.void ? 'checked' : ''}> δεν μετράει στα υπόλοιπα</label>
     </div>
     ${p.lines && p.lines.length ? `<div class="small muted">Γραμμές: ${p.lines.map(l => esc(l.d) + (l.a != null ? ' <b>' + fmt(l.a) + '</b>' : '')).join(' · ')}</div>` : ''}
     ${isPay ? `<h4 style="margin:14px 0 4px">Σε ποια τιμολόγια πάει</h4>
@@ -1103,19 +1110,40 @@ function approveAllOk() {
   toast(`Εγκρίθηκαν ${ok}${dup ? `, παραλείφθηκαν ${dup} που υπήρχαν ήδη` : ''}`, 3500);
 }
 function bindImport() {
+  // drag & drop anywhere in the window, from any tab: files or whole folders
   const drop = $('#drop');
-  ['dragenter', 'dragover'].forEach(e => drop.addEventListener(e, ev => { ev.preventDefault(); drop.classList.add('over'); }));
-  ['dragleave', 'drop'].forEach(e => drop.addEventListener(e, ev => { ev.preventDefault(); drop.classList.remove('over'); }));
-  drop.addEventListener('drop', async ev => {
+  const dz = document.createElement('div');
+  dz.id = 'dropAll';
+  dz.innerHTML = '<div><div class="big">Άφησε τα αρχεία εδώ</div><div>PDF / Excel ή ολόκληρους φακέλους (invoices, receipts, credit note…)</div></div>';
+  document.body.appendChild(dz);
+  let depth = 0;
+  const hasFiles = ev => ev.dataTransfer && [...(ev.dataTransfer.types || [])].includes('Files');
+  const show = on => { dz.classList.toggle('on', on); drop.classList.toggle('over', on); };
+  window.addEventListener('dragenter', ev => { if (!hasFiles(ev)) return; ev.preventDefault(); depth++; show(true); });
+  window.addEventListener('dragover', ev => { if (!hasFiles(ev)) return; ev.preventDefault(); ev.dataTransfer.dropEffect = 'copy'; show(true); });
+  window.addEventListener('dragleave', ev => {
+    if (!hasFiles(ev)) return;
+    depth = Math.max(0, depth - 1);
+    if (!depth || ev.clientX <= 0 || ev.clientY <= 0 || ev.clientX >= innerWidth || ev.clientY >= innerHeight) { depth = 0; show(false); }
+  });
+  window.addEventListener('drop', async ev => {
+    if (!hasFiles(ev)) return;
+    ev.preventDefault(); depth = 0; show(false);
+    // entries must be taken now, before any await
     const items = [...(ev.dataTransfer.items || [])];
+    const entries = items.map(i => i.webkitGetAsEntry && i.webkitGetAsEntry()).filter(Boolean);
+    const plain = [...ev.dataTransfer.files];
+    go('imp');
     const files = [];
     const walk = async (entry, path) => {
       if (entry.isFile) await new Promise(r => entry.file(f => { try { Object.defineProperty(f, 'webkitRelativePath', { value: path + f.name }); } catch (e) {} files.push(f); r(); }, r));
       else if (entry.isDirectory) { const rd = entry.createReader(); let batch; do { batch = await new Promise(r => rd.readEntries(r, () => r([]))); for (const e of batch) await walk(e, path + entry.name + '/'); } while (batch.length); }
     };
-    const entries = items.map(i => i.webkitGetAsEntry && i.webkitGetAsEntry()).filter(Boolean);
-    if (entries.length) { for (const e of entries) await walk(e, ''); handleFiles(files); }
-    else handleFiles(ev.dataTransfer.files);
+    if (entries.length) {
+      $('#prog').style.display = ''; $('#progTxt').textContent = 'Διαβάζω τους φακέλους…'; $('#progBar').style.width = '0%';
+      for (const e of entries) await walk(e, '');
+      handleFiles(files);
+    } else handleFiles(plain);
   });
   $('#fileIn').onchange = e => { handleFiles(e.target.files); e.target.value = ''; };
   $('#dirIn').onchange = e => { handleFiles(e.target.files); e.target.value = ''; };
@@ -1259,7 +1287,7 @@ function docModal(id) {
       <label>Σύνολο €</label><input id="eTotal" value="${d.total}" class="num">
       <label>ΦΠΑ €</label><input id="eVat" value="${d.vatAmt || 0}" class="num">
       <label>Έργα</label><input id="eProj" value="${esc((d.projects || []).join(', '))}" list="projList">
-      <label>Ακυρωμένο</label><label style="justify-self:start"><input type="checkbox" id="eVoid" ${d.void ? 'checked' : ''}> δεν μετράει στα υπόλοιπα</label>
+      <label>Ακυρωμένο</label><label class="chk"><input type="checkbox" id="eVoid" ${d.void ? 'checked' : ''}> δεν μετράει στα υπόλοιπα</label>
       <label>Σημείωση</label><input id="eNote" value="${esc(d.note || '')}">
     </div>
     <div class="small muted">Αρχείο: ${esc(d.path || d.file || '—')}${d.custText && normName(d.custText) !== normName(custName(d.customerId)) ? ` · όνομα στο έγγραφο: «${esc(d.custText)}»` : ''}</div>
