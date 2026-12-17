@@ -2720,7 +2720,15 @@ setInterval(() => {
 // ================== PWA: service worker + install prompt ==================
 if ('serviceWorker' in navigator) {
   window.addEventListener('load', () => {
-    navigator.serviceWorker.register('sw.js').catch(err => console.warn('SW reg failed:', err));
+    navigator.serviceWorker.register('sw.js').then(r => { try { r.update(); } catch (e) {} }).catch(err => console.warn('SW reg failed:', err));
+    // a new version took over → reload once so the new page shows straight away
+    let _swReloaded = false;
+    if (navigator.serviceWorker.controller) navigator.serviceWorker.addEventListener('controllerchange', () => {
+      if (_swReloaded) return; _swReloaded = true;
+      const sheetOpen = document.getElementById('addSheet') && document.getElementById('addSheet').classList.contains('open');
+      const typing = document.activeElement && /INPUT|TEXTAREA/.test(document.activeElement.tagName) && document.activeElement.value;
+      if (!sheetOpen && !typing) location.reload();
+    });
   });
 }
 

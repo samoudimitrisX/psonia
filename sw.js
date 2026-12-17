@@ -1,6 +1,6 @@
 // Service Worker for Λίστα Ψωνιών PWA
 // Bump this version when you update the app to force a fresh cache
-const CACHE_NAME = 'lista-psonion-v5-8';
+const CACHE_NAME = 'lista-psonion-v5-9';
 const APP_SHELL = [
   './',
   './index.html',
@@ -11,7 +11,7 @@ const APP_SHELL = [
 
 self.addEventListener('install', (event) => {
   event.waitUntil(
-    caches.open(CACHE_NAME).then((cache) => cache.addAll(APP_SHELL).catch(() => {}))
+    caches.open(CACHE_NAME).then((cache) => cache.addAll(APP_SHELL.map((u) => new Request(u, { cache: 'reload' }))).catch(() => {}))
   );
   self.skipWaiting();
 });
@@ -36,6 +36,20 @@ self.addEventListener('fetch', (event) => {
       url.hostname.includes('googleapis.com') ||
       url.hostname.includes('gstatic.com')) {
     return; // browser handles normally
+  }
+
+  // the page itself: network first (fresh version every time), cache only when offline
+  if (req.mode === 'navigate' || (url.origin === self.location.origin && /\/(index\.html)?$/.test(url.pathname))) {
+    event.respondWith(
+      fetch(new Request(req, { cache: 'no-cache' })).then((res) => {
+        if (res && res.status === 200 && res.type === 'basic') {
+          const clone = res.clone();
+          caches.open(CACHE_NAME).then((c) => c.put(req, clone)).catch(() => {});
+        }
+        return res;
+      }).catch(() => caches.match(req).then((c) => c || caches.match('./index.html')))
+    );
+    return;
   }
 
   // App shell / CDN: cache-first, update in background
