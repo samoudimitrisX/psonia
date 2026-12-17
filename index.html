@@ -694,6 +694,21 @@ html, body { overflow-x: hidden; }
 .group-head:first-child { margin-top: 0; }
 .basket-head { display: flex; align-items: center; gap: 8px; font-size: 13px; font-weight: 700; color: var(--success); margin: 16px 2px 4px; padding-top: 12px; border-top: 1px dashed var(--border); }
 .list-item { cursor: pointer; -webkit-tap-highlight-color: transparent; }
+/* v5.7: inside the library, what is already on the list stays visible at the bottom */
+.sheet-inlist { position: sticky; bottom: calc(-20px - env(safe-area-inset-bottom)); margin: 12px -16px calc(-20px - env(safe-area-inset-bottom));
+  background: #f0fdf4; border-top: 2px solid var(--success); padding: 8px 12px calc(10px + env(safe-area-inset-bottom)); z-index: 3;
+  box-shadow: 0 -6px 16px rgba(0,0,0,.08); }
+.sheet-inlist .il-head { display: flex; align-items: center; justify-content: space-between; font-weight: 700; font-size: 14px; color: #166534; margin-bottom: 6px; }
+.sheet-inlist .il-head button { border: 0; background: none; color: #166534; font-size: 13px; font-family: inherit; cursor: pointer; padding: 2px 4px; }
+.sheet-inlist .il-chips { display: flex; flex-wrap: wrap; gap: 6px; max-height: 26vh; overflow-y: auto; overscroll-behavior: contain; }
+.sheet-inlist.min .il-chips { display: none; }
+.il-chip { display: inline-flex; align-items: center; gap: 4px; background: #fff; border: 1px solid #bbf7d0; border-radius: 999px; padding: 4px 4px 4px 9px; font-size: 14px; line-height: 1.2; }
+.il-chip .q { color: #15803d; font-weight: 700; font-size: 12px; }
+.il-chip button { border: 0; background: #f1f5f9; color: #64748b; width: 22px; height: 22px; border-radius: 50%; font-size: 12px; cursor: pointer; padding: 0; }
+.il-chip.new { animation: ilNew 1.2s ease-out; border-color: var(--success); }
+@keyframes ilNew { 0% { background: #86efac; transform: scale(1.08); } 100% { background: #fff; transform: none; } }
+.il-empty { color: #64748b; font-size: 13px; }
+body:has(#addSheet.open) .toast { top: 14px; bottom: auto; }
 /* v5.6: add bar fixed at the bottom — type, Enter, keep typing */
 #shoppingView { padding-bottom: 78px; }
 .add-bar { position: fixed; left: 0; right: 0; bottom: 0; z-index: 150; background: #fff; border-top: 1px solid var(--border);
@@ -866,6 +881,7 @@ html, body { overflow-x: hidden; }
       </div>
       <div class="category-tabs" id="categoryTabs"></div>
       <div class="library-grid" id="libraryGrid"></div>
+      <div class="sheet-inlist" id="sheetInList"></div>
      </div>
     </div>
   </div>
@@ -1891,6 +1907,9 @@ function renderLibraryShopping() {
 }
 
 function renderList() {
+  try { _renderList(); } finally { renderSheetInList(); }
+}
+function _renderList() {
   const list = currentList(); if (!list) return;
   if (!Array.isArray(list.items)) list.items = [];
   const cont = document.getElementById('itemsList');
@@ -2030,11 +2049,36 @@ function setItemCategory(id, cat, quiet) {
   document.addEventListener('touchend', end, { passive: true });
   document.addEventListener('touchcancel', end, { passive: true });
 })();
+// v5.7: the list itself, pinned at the bottom of the library sheet
+let _ilLast = null, _ilMin = false;
+function renderSheetInList() {
+  const box = document.getElementById('sheetInList');
+  const sheet = document.getElementById('addSheet');
+  if (!box || !sheet || !sheet.classList.contains('open')) return;
+  const list = currentList();
+  const items = (list && Array.isArray(list.items) ? list.items : []).filter(i => i && !i.checked);
+  const fmtQ = it => (+it.qty === 1 && (it.unit || 'τεμ.') === 'τεμ.') ? '' : `${+it.qty || ''}${it.unit && it.unit !== 'τεμ.' ? ' ' + it.unit : ''}`;
+  box.classList.toggle('min', _ilMin);
+  box.innerHTML = `<div class="il-head"><span>🛒 Στη λίστα (${items.length})</span>` +
+    `<button onclick="_ilMin=!_ilMin;renderSheetInList()">${_ilMin ? 'εμφάνιση ▲' : 'μάζεμα ▼'}</button></div>` +
+    `<div class="il-chips" id="ilChips">` +
+    (items.length ? items.map(it => `<span class="il-chip${it.id === _ilLast ? ' new' : ''}">${it.emoji || '📦'} ${escapeHtml(it.name)}` +
+      `${fmtQ(it) ? ` <span class="q">×${escapeHtml(String(fmtQ(it)))}</span>` : ''}` +
+      `<button onclick="event.stopPropagation();removeItem('${escapeAttr(it.id)}')" title="Αφαίρεση">✕</button></span>`).join('')
+      : '<span class="il-empty">Άδεια ακόμα — πάτα είδη από πάνω.</span>') + `</div>`;
+  const chips = document.getElementById('ilChips');
+  if (chips) {
+    const nw = chips.querySelector('.il-chip.new');
+    if (nw) nw.scrollIntoView({ block: 'nearest' }); else if (_ilLast === '__end') chips.scrollTop = chips.scrollHeight;
+  }
+  _ilLast = null;
+}
 // ---- add sheet ----
 function openAddSheet() {
   document.getElementById('addSheet').classList.add('open');
   document.body.style.overflow = 'hidden';
   renderCategoryTabs(); renderLibraryShopping();
+  _ilLast = '__end'; renderSheetInList();
 }
 function closeAddSheet() {
   document.getElementById('addSheet').classList.remove('open');
@@ -2147,11 +2191,12 @@ function addFromLibrary(name) {
   if (!libItem) return;
   const existing = list.items.find(i => i.name.toLowerCase() === name.toLowerCase());
   if (existing) {
-    existing.qty += 1;
+    existing.qty += 1; _ilLast = existing.id;
     toast(`+1 ${name}`);
   } else {
+    const nid = uid(); _ilLast = nid;
     list.items.push({
-      id: uid(),
+      id: nid,
       name: libItem.name,
       emoji: libItem.emoji || guessEmoji(libItem.name, libItem.description) || '📦',
       description: libItem.description || '',
@@ -2263,10 +2308,11 @@ function addManual() {
   const unit = (unitSel && unitSel.value && unitSel.value !== '__custom__') ? unitSel.value : 'τεμ.';
   const existing = list.items.find(i => i.name.toLowerCase() === name.toLowerCase());
   if (existing) {
-    existing.qty += qty;
+    existing.qty += qty; _ilLast = existing.id;
     if (desc && !existing.description) existing.description = desc;
     if (unit && unit !== 'τεμ.') existing.unit = unit;
   } else {
+    _ilLast = '__end';
     list.items.push({
       id: uid(),
       name, emoji,
