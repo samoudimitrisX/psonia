@@ -725,7 +725,11 @@ body:has(#addSheet.open) .toast { top: 14px; bottom: auto; }
 /* v5.2: one row design on every phone — ☐ item · qty · who; tap the qty to edit */
 .list-item { grid-template-columns: auto minmax(0, 1fr) auto auto; grid-template-areas: "check main pill who" "edit edit edit edit" "cats cats cats cats"; column-gap: 10px; row-gap: 0; touch-action: pan-y; position: relative; }
 .list-item.swiping { transition: none; }
-.list-item.swipe-hint::after { content: attr(data-hint); position: absolute; right: 12px; top: 50%; transform: translateY(-50%); font-size: 12px; font-weight: 700; color: var(--primary); pointer-events: none; }
+.list-item.swipe-hint::after { content: attr(data-hint); position: absolute; right: -104px; width: 96px; text-align: center; top: 50%; transform: translateY(-50%); font-size: 13px; font-weight: 700; color: #334155; pointer-events: none; }
+.list-item.swipe-hint.swipe-r::after { right: auto; left: -104px; color: #15803d; }
+.list-item.swipe-hint { box-shadow: 104px 0 0 -2px #e2e8f0; }
+.list-item.swipe-hint.swipe-r { box-shadow: -104px 0 0 -2px #dcfce7; }
+.list-item.swipe-hint.swipe-same::after { color: #94a3b8; }
 .list-item .check-btn { grid-area: check; }
 .list-item .item-main { grid-area: main; }
 .list-item .item-text { white-space: normal; overflow-wrap: break-word; word-break: normal; }
@@ -2008,7 +2012,13 @@ function setItemCategory(id, cat, quiet) {
   if (typeof renderLibraryShopping === 'function' && document.getElementById('libraryGrid')) renderLibraryShopping();
   toast(`${item.emoji || ''} ${item.name} → ${isGreenCat(cat) ? G_GREEN : G_REST}`);
 }
-/* swipe a row to the left: category chips */
+/* v5.8: swipe right → into 🥬 Μανάβικο, swipe left → out of it (to Υπόλοιπα) */
+function setGreen(id, green) {
+  const list = currentList(); if (!list) return;
+  const item = list.items.find(i => i.id === id); if (!item) return;
+  if (isGreenCat(itemCat(item)) === green) { toast(`${item.emoji || ''} ${item.name}: ήδη ${green ? 'στο ' + G_GREEN : 'στα ' + G_REST}`); return; }
+  setItemCategory(id, green ? 'Φρούτα' : 'Άλλα', true);
+}
 (function () {
   let row = null, x0 = 0, y0 = 0, dx = 0, on = false;
   const box = () => document.getElementById('itemsList');
@@ -2022,27 +2032,27 @@ function setItemCategory(id, cat, quiet) {
     const mx = e.touches[0].clientX - x0, my = e.touches[0].clientY - y0;
     if (!on) {
       if (Math.abs(my) > 12 && Math.abs(my) > Math.abs(mx)) { row = null; return; }
-      if (mx < -12 && Math.abs(mx) > Math.abs(my)) { on = true; row.classList.add('swiping'); }
+      if (Math.abs(mx) > 12 && Math.abs(mx) > Math.abs(my)) { on = true; row.classList.add('swiping'); }
     }
     if (on) {
-      dx = Math.max(-110, Math.min(0, mx));
+      dx = Math.max(-110, Math.min(110, mx));
       row.style.transform = `translateX(${dx}px)`;
-      if (dx < -60 && !row.dataset.hint) {
-        const it = (currentList()?.items || []).find(i => i.id === row.dataset.id);
-        row.dataset.hint = it && isGreenCat(itemCat(it)) ? '→ Υπόλοιπα' : '→ 🥬 Μανάβικο';
-      }
-      row.classList.toggle('swipe-hint', dx < -60);
+      const it = (currentList()?.items || []).find(i => i.id === row.dataset.id);
+      const green = !!(it && isGreenCat(itemCat(it))), toGreen = dx > 0, same = green === toGreen;
+      row.dataset.hint = toGreen ? (same ? 'ήδη 🥬' : '🥬 Μανάβικο') : (same ? 'ήδη εκεί' : 'Υπόλοιπα');
+      row.classList.toggle('swipe-hint', Math.abs(dx) > 60);
+      row.classList.toggle('swipe-r', dx > 0); row.classList.toggle('swipe-same', same);
     }
   }, { passive: true });
   const end = () => {
     if (!row) return;
     const r = row; row = null;
     r.style.transition = 'transform .15s'; r.style.transform = '';
-    r.classList.remove('swiping', 'swipe-hint'); delete r.dataset.hint;
+    r.classList.remove('swiping', 'swipe-hint', 'swipe-r', 'swipe-same'); delete r.dataset.hint;
     setTimeout(() => { r.style.transition = ''; }, 160);
-    if (on && dx < -60) {
+    if (on && Math.abs(dx) > 60) {
       _swipedAt = Date.now();
-      toggleGreen(r.dataset.id);
+      setGreen(r.dataset.id, dx > 0);
     } else if (on) _swipedAt = Date.now();
     on = false;
   };
