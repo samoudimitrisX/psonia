@@ -639,7 +639,7 @@ body.fs .fs-menu.open{display:flex;flex-direction:column;align-self:flex-end;min
 <div id="app">
   <header>
     <div class="header-left">
-      <span class="app-eyebrow">Site Inspector <b id="appVersion">v30</b></span>
+      <span class="app-eyebrow">Site Inspector <b id="appVersion">v31</b></span>
       <span id="projectNameDisplay">Site Visit</span>
     </div>
     <div class="header-right">
@@ -1064,7 +1064,7 @@ function showConfirm(message, okLabel, cancelLabel) {
 
 /* ---------- App State ---------- */
 /* Shown in the header so a screenshot always says which build it is. */
-const APP_VERSION = 'v30';
+const APP_VERSION = 'v31';
 /* v30: light — sheets render at ~screen sharpness, fewer kept in memory */
 const MIN_ZOOM = 1, MAX_ZOOM = 8, DPR_CAP = 1.25, MAX_RENDER_PX = 2400;
 const MAX_LIVE_PAGES = 3;   // pages kept as canvases at once in the scrolling view
@@ -1308,17 +1308,130 @@ async function loadDrawingBytes(id) {
 }
 
 /* Load a set of PDF bytes into the viewer (shared by upload / image pages / restore). */
-async function applyDrawingBytes(bytes, gotoPage) {
+async function applyDrawingBytes(bytes, gotoPage, opts) {
+  opts = opts || {};
   const u8 = toU8(bytes);
   if (!u8) throw new Error('no-bytes');
+  const wrap = document.getElementById('canvasWrap');
+  const keep = opts.keepView && state.pdfDoc ? { zoom: state.zoom, top: wrap.scrollTop, left: wrap.scrollLeft } : null;
   state.pdfArrayBuffer = u8;
+  if (!opts.heavy) state.lightPending = false;
+  setDrawingFingerprint(u8, opts.heavy);
   const loadingTask = pdfjsLib.getDocument({ data: u8.slice(0) });
   state.pdfDoc = await loadingTask.promise;
   state.numPages = state.pdfDoc.numPages;
   state.currentPage = Math.min(Math.max(1, gotoPage || 1), state.numPages);
-  state.zoom = 1;
+  state.zoom = keep ? keep.zoom : 1;
   await rebuildViewer();
-  scrollToPage(state.currentPage, false);
+  if (keep) { wrap.scrollTop = keep.top; wrap.scrollLeft = keep.left; updateVisiblePages(); }
+  else scrollToPage(state.currentPage, false);
+}
+
+/* ---------- v31: heavy pages become a picture once ----------
+   A sheet that takes seconds to draw (3D views plotted as thousands of images,
+   hatches as huge rasters) is drawn once at SNAP_PX wide, kept on the device as
+   a JPEG, and from then on scrolling and zooming it only scales that picture. */
+const SNAP_PX = 2400, SNAP_SLOW_MS = 1500;
+const snapMem = new Map();          // page -> ImageBitmap (2 kept)
+let snapQueue = Promise.resolve();
+function drawingFingerprint(u8) {
+  let h = 2166136261 >>> 0;
+  const step = Math.max(1, Math.floor(u8.length / 65536));
+  for (let i = 0; i < u8.length; i += step) { h ^= u8[i]; h = Math.imul(h, 16777619) >>> 0; }
+  return u8.length.toString(36) + h.toString(36);
+}
+function heavyKey() { return 'si.heavy.' + state.drawingHash; }
+function snapKey(num) { return 'snap:' + (state.projectId || 'x') + ':' + state.drawingHash + ':' + num; }
+function setDrawingFingerprint(u8, heavy) {
+  const old = state.drawingHash;
+  state.drawingHash = drawingFingerprint(u8);
+  snapMem.forEach(function (b) { try { b.close(); } catch (e) {} }); snapMem.clear();
+  let set = [];
+  try { set = JSON.parse(localStorage.getItem(heavyKey()) || '[]'); } catch (e) {}
+  if (heavy) heavy.forEach(function (n) { if (set.indexOf(n) < 0) set.push(n); });
+  state.heavyPages = new Set(set);
+  try { localStorage.setItem(heavyKey(), JSON.stringify(set)); } catch (e) {}
+  // pictures of an older version of this visit's drawing are no use any more
+  if (old && old !== state.drawingHash && state.projectId) {
+    const pre = 'snap:' + state.projectId + ':';
+    blobStore.list(pre).then(function (r) {
+      (r.keys || []).forEach(function (k) { if (String(k).indexOf(pre + state.drawingHash + ':') !== 0) blobStore.delete(k); });
+    }).catch(function () {});
+  }
+}
+function markHeavy(num) {
+  if (!state.heavyPages) state.heavyPages = new Set();
+  if (state.heavyPages.has(num)) return;
+  state.heavyPages.add(num);
+  try { localStorage.setItem(heavyKey(), JSON.stringify(Array.from(state.heavyPages))); } catch (e) {}
+}
+async function getSnap(num) {
+  if (snapMem.has(num)) { const b = snapMem.get(num); snapMem.delete(num); snapMem.set(num, b); return b; }
+  let blob = null;
+  try { const r = await blobStore.get(snapKey(num)); blob = r && r.value; } catch (e) {}
+  if (!blob) return null;
+  const bmp = await createImageBitmap(blob instanceof Blob ? blob : new Blob([blob], { type: 'image/jpeg' }));
+  snapMem.set(num, bmp);
+  while (snapMem.size > 2) { const k = snapMem.keys().next().value; try { snapMem.get(k).close(); } catch (e) {} snapMem.delete(k); }
+  return bmp;
+}
+function makeSnap(p) {
+  if (p.snapJob) return p.snapJob;
+  const doc = state.pdfDoc, hash = state.drawingHash, num = p.num;
+  p.snapJob = snapQueue = snapQueue.then(async function () {
+    if (doc !== state.pdfDoc) return;
+    const page = await doc.getPage(num);
+    const vp = page.getViewport({ scale: SNAP_PX / p.w });
+    const c = document.createElement('canvas');
+    c.width = Math.floor(vp.width); c.height = Math.floor(vp.height);
+    const ctx = c.getContext('2d', { alpha: false });
+    ctx.fillStyle = '#FFFFFF'; ctx.fillRect(0, 0, c.width, c.height);
+    await page.render({ canvasContext: ctx, viewport: vp }).promise;
+    page.cleanup();
+    const blob = await new Promise(function (r) { c.toBlob(r, 'image/jpeg', 0.85); });
+    c.width = c.height = 0;
+    if (!blob || doc !== state.pdfDoc || hash !== state.drawingHash) return;
+    await blobStore.set(snapKey(num), blob).catch(function () {});
+  }).catch(function (e) { console.warn('snapshot failed', e); }).finally(function () {
+    p.snapJob = null;
+    if (doc === state.pdfDoc && p.slot.isConnected) { p.renderedScale = 0; p.placeholder = false; renderSlot(p); }
+  });
+  return p.snapJob;
+}
+function showPlaceholder(p, text) {
+  if (p.placeholder === text) return;
+  const c = document.createElement('canvas');
+  c.width = 600; c.height = Math.max(1, Math.round(600 * p.h / p.w));
+  const g = c.getContext('2d', { alpha: false });
+  g.fillStyle = '#F3F5F4'; g.fillRect(0, 0, c.width, c.height);
+  g.fillStyle = '#57666F'; g.textAlign = 'center'; g.font = '600 22px ' + getComputedStyle(document.body).fontFamily;
+  text.split('\n').forEach(function (line, i) { g.fillText(line, c.width / 2, c.height / 2 + (i - 0.5) * 30); });
+  const old = p.base; p.slot.replaceChild(c, old); p.base = c; old.width = old.height = 0;
+  p.overlay.width = c.width; p.overlay.height = c.height;
+  p.placeholder = text; p.renderedScale = 0;
+  drawPinsForPage(p.num);
+}
+/* returns true when it dealt with the page */
+async function renderHeavySlot(p, scale) {
+  if (!state.heavyPages || !state.heavyPages.has(p.num)) return false;
+  if (state.lightPending) { showPlaceholder(p, '⏳ Βαριά σελίδα\nετοιμάζεται…'); return true; }
+  let bmp = null;
+  try { bmp = await getSnap(p.num); } catch (e) { bmp = null; }
+  if (!bmp) { showPlaceholder(p, '⏳ Η σελίδα ζωγραφίζεται μία φορά\n(βαριά — μετά ανοίγει αμέσως)'); makeSnap(p); return true; }
+  if (!p.slot.isConnected) return true;
+  const want = Math.round(p.w * scale);
+  const cw = Math.max(1, Math.min(want, bmp.width)), ch = Math.max(1, Math.round(cw * bmp.height / bmp.width));
+  if (p.renderedScale && p.base.width === cw && !p.placeholder) { p.renderedScale = scale; drawPinsForPage(p.num); return true; }
+  const c = document.createElement('canvas');
+  c.width = cw; c.height = ch;
+  const g = c.getContext('2d', { alpha: false });
+  g.imageSmoothingQuality = 'high';
+  g.drawImage(bmp, 0, 0, cw, ch);
+  const old = p.base; p.slot.replaceChild(c, old); p.base = c; old.width = old.height = 0;
+  p.overlay.width = cw; p.overlay.height = ch;
+  p.placeholder = false; p.renderedScale = scale;
+  drawPinsForPage(p.num);
+  return true;
 }
 
 /* pdf-lib chokes on encrypted files unless told not to. */
@@ -1327,6 +1440,36 @@ function loadPdfLibDoc(bytes) {
 }
 
 /* ---------- PDF handling ---------- */
+/* v31: how heavy each page is, from its images (no decoding — just their sizes). */
+const HEAVY_PAGE_MP = 25e6, HEAVY_PAGE_IMAGES = 120;
+async function scanPageWeights(bytes) {
+  const L = PDFLib, doc = await loadPdfLibDoc(bytes), N = function (n) { return L.PDFName.of(n); };
+  const out = [];
+  let bigImages = 0;
+  const sizeOf = function (o) {
+    const d = o && o.dict; if (!d) return 0;
+    const w = d.lookup(N('Width')), h = d.lookup(N('Height'));
+    return (w && h && w.asNumber) ? w.asNumber() * h.asNumber() : 0;
+  };
+  const walk = function (res, acc, depth) {
+    const xo = res && res.lookup ? res.lookup(N('XObject')) : null;
+    if (!xo || !xo.entries) return;
+    xo.entries().forEach(function (kv) {
+      const o = doc.context.lookup(kv[1]); if (!o || !o.dict) return;
+      const st = pdfNameOf(o.dict.lookup(N('Subtype')));
+      if (st === '/Image') { const m = sizeOf(o); acc.mp += m; acc.n++; if (m > LIGHT_MIN_PX) bigImages++; }
+      else if (st === '/Form' && depth < 3) walk(o.dict.lookup(N('Resources')), acc, depth + 1);
+    });
+  };
+  doc.getPages().forEach(function (pg) { const acc = { mp: 0, n: 0 }; walk(pg.node.Resources(), acc, 0); out.push(acc); });
+  return { pages: out, bigImages: bigImages };
+}
+function heavyFromScan(scan) {
+  const set = [];
+  scan.pages.forEach(function (w, i) { if (w.mp > HEAVY_PAGE_MP || w.n > HEAVY_PAGE_IMAGES) set.push(i + 1); });
+  return set;
+}
+
 async function handlePdfUpload(file) {
   if (typeof pdfjsLib === 'undefined') {
     toast('PDF tools are still loading — wait a few seconds and try again, or check your connection', 'error');
@@ -1341,17 +1484,20 @@ async function handlePdfUpload(file) {
   try {
     const buf = await file.arrayBuffer();
     state.pdfFileName = file.name;
-    let bytes = new Uint8Array(buf);
-    let lightNote = '';
-    try {
-      toast('Έλεγχος σχεδίου…');
-      const lt = await lightenPdfBytes(bytes);
-      if (lt.count) { bytes = lt.bytes; lightNote = ' · ελαφρύνθηκαν ' + lt.count + ' βαριές εικόνες'; }
-    } catch (e) { console.warn('lighten skipped', e); }
-    await applyDrawingBytes(bytes, 1);
+    const bytes = new Uint8Array(buf);
+    // v31: the light pages show at once; heavy ones wait for their lighter copy,
+    // which is made in the background while you already work on the rest.
+    let scan = null;
+    try { scan = await scanPageWeights(bytes); } catch (e) { console.warn('scan skipped', e); }
+    const heavy = scan ? heavyFromScan(scan) : [];
+    const needLight = !!(scan && scan.bigImages);
+    state.lightPending = needLight;
+    await applyDrawingBytes(bytes, 1, { heavy: heavy });
     await persistNotes();
     await saveDrawingBytes();
-    toast(state.numPages + ' page(s) loaded' + lightNote);
+    if (!needLight) { toast(state.numPages + ' page(s) loaded'); return; }
+    toast(state.numPages + ' σελίδες · ' + (heavy.length ? 'οι βαριές (' + heavy.join(', ') + ') ετοιμάζονται…' : 'ελαφρύνεται στο παρασκήνιο…'));
+    lightenInBackground(bytes, heavy);
   } catch (e) {
     console.error(e);
     toast('Could not read that PDF', 'error');
@@ -1472,6 +1618,7 @@ async function lightenPdfBytes(bytes) {
     if (pdfNameOf(dict.lookup(N('Subtype'))) !== '/Image') continue;
     const w = num(dict, 'Width'), h = num(dict, 'Height');
     if (!w || !h || w * h <= LIGHT_MIN_PX) continue;
+    await new Promise(function (r) { setTimeout(r, 0); });   // v31: let the sheet scroll while this runs
     if (num(dict, 'BitsPerComponent') !== 8) continue;
     if (dict.lookup(N('ImageMask')) || dict.lookup(N('Decode'))) continue;
     // Filters, in decoding order.
@@ -1539,6 +1686,18 @@ async function lightenPdfBytes(bytes) {
   }
   if (!count) return { bytes: bytes, count: 0 };
   return { bytes: await doc.save(), count: count };
+}
+
+async function lightenInBackground(orig, heavy) {
+  let lt = null;
+  try { lt = await lightenPdfBytes(orig); } catch (e) { console.warn('lighten failed', e); }
+  state.lightPending = false;
+  if (state.pdfArrayBuffer !== orig) { updateVisiblePages(); return; }   // the drawing changed meanwhile: keep that
+  if (lt && lt.count) {
+    await applyDrawingBytes(lt.bytes, state.currentPage, { keepView: true, heavy: heavy });
+    await saveDrawingBytes();
+    toast('Έτοιμο · ελαφρύνθηκαν ' + lt.count + ' βαριές εικόνες');
+  } else updateVisiblePages();
 }
 
 /* For a drawing already in the visit (loaded before this existed). */
@@ -1884,6 +2043,7 @@ async function renderSlot(p) {
     if (p.rendering) return;
   }
   if (p.renderedScale && scale <= p.renderedScale * 1.1) { drawPinsForPage(p.num); return; }
+  if (await renderHeavySlot(p, scale)) return;
   p.rendering = true;
   p.renderingScale = scale;
   let cancelled = false;
@@ -1897,8 +2057,10 @@ async function renderSlot(p) {
     const ctx = off.getContext('2d', { alpha: false });
     ctx.fillStyle = '#FFFFFF';
     ctx.fillRect(0, 0, off.width, off.height);
+    const t0 = performance.now();
     p.renderTask = page.render({ canvasContext: ctx, viewport: viewport });
     await p.renderTask.promise;
+    if (performance.now() - t0 > SNAP_SLOW_MS) { markHeavy(p.num); makeSnap(p); }   // slow sheet: becomes a picture
     if (doc !== state.pdfDoc || !p.slot.isConnected) { off.width = off.height = 0; return; }
     // Swap the finished canvas in; the old one is let go.
     const old = p.base;
@@ -1936,7 +2098,7 @@ function freeSlot(p) {
   if (dragInfo && dragInfo.page === p.num) return; // never yank the page under your finger
   p.base.width = 0; p.base.height = 0;
   p.overlay.width = 0; p.overlay.height = 0;
-  p.renderedScale = 0;
+  p.renderedScale = 0; p.placeholder = false;
   delete state.pinHitRegions[p.num];
 }
 
