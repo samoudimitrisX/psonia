@@ -609,13 +609,37 @@ textarea#noteText{
 @media (min-width:560px){
   .pin-row-text{white-space:normal;}
 }
+/* ---- v30: the drawing gets the whole screen ---- */
+.fs-only,.fs-menu{display:none;}
+body.fs #app{max-width:none;}
+body.fs header,body.fs .tabbar{display:none;}
+body.fs #panel-drawings{padding:0;position:relative;}
+body.fs .fs-only{display:inline-flex;position:relative;}
+body.fs .fsbar{position:absolute;top:calc(6px + env(safe-area-inset-top));left:calc(6px + env(safe-area-inset-left));right:calc(6px + env(safe-area-inset-right));z-index:7;pointer-events:none;display:flex;flex-direction:column;gap:6px;}
+body.fs .fsbar>*{pointer-events:auto;margin:0;}
+body.fs .fsbar>.toolrow{pointer-events:none;}
+body.fs .toolrow .tool-group{pointer-events:auto;background:rgba(255,255,255,.94);border-radius:12px;padding:3px;box-shadow:0 2px 10px rgba(0,0,0,.16);}
+body.fs .tool-palette,body.fs .pages-menu{box-shadow:0 4px 16px rgba(0,0,0,.18);align-self:flex-start;max-width:100%;}
+body.fs .pdf-hint{background:#fff;border-radius:12px;padding:12px 14px;box-shadow:0 4px 16px rgba(0,0,0,.18);max-height:60vh;overflow:auto;}
+body.fs #canvasWrap{border:0;border-radius:0;background:#E4E8E7;}
+body.fs #pagesWrap{gap:8px;padding:calc(56px + env(safe-area-inset-top)) 0 calc(70px + env(safe-area-inset-bottom));}
+body.fs .page-tag{padding:0 0 2px 6px;font-size:10px;}
+body.fs .page-slot{border:0;}
+body.fs .sheet-controls{bottom:calc(10px + env(safe-area-inset-bottom));right:calc(10px + env(safe-area-inset-right));}
+body.fs .list-drawer{max-height:42vh;overflow:auto;padding:8px 10px;background:var(--surface);border-top:1px solid var(--line);}
+.save-dot#fsSaveDot{position:absolute;top:3px;right:3px;width:7px;height:7px;}
+body.fs .fs-menu.open{display:flex;flex-direction:column;align-self:flex-end;min-width:220px;background:#fff;border-radius:12px;padding:6px;box-shadow:0 6px 22px rgba(0,0,0,.22);}
+.fs-menu-title{font-size:12px;color:var(--ink-soft);padding:6px 10px 8px;border-bottom:1px solid var(--line);margin-bottom:4px;font-family:var(--mono);}
+.fs-menu button{all:unset;cursor:pointer;padding:11px 10px;border-radius:8px;font-size:15px;color:var(--ink);font-family:var(--sans);}
+.fs-menu button:hover,.fs-menu button:focus-visible{background:var(--blue-soft);}
+.page-slot{contain:layout paint;}
 </style>
 </head>
-<body>
+<body class="fs">
 <div id="app">
   <header>
     <div class="header-left">
-      <span class="app-eyebrow">Site Inspector <b id="appVersion">v29</b></span>
+      <span class="app-eyebrow">Site Inspector <b id="appVersion">v30</b></span>
       <span id="projectNameDisplay">Site Visit</span>
     </div>
     <div class="header-right">
@@ -639,6 +663,7 @@ textarea#noteText{
   <div class="tab-panel active" id="panel-drawings">
     <!-- One compact bar. The drawing itself is what you came for, so the tools
          take one row and only the active tool opens a second. -->
+    <div class="fsbar" id="fsBar">
     <div class="toolrow" id="toolRow">
       <div class="tool-group">
         <button type="button" class="tbtn" id="pagesBtn" title="Add pages">＋</button>
@@ -647,7 +672,16 @@ textarea#noteText{
       <div class="tool-group tool-right">
         <button type="button" class="tbtn sm" id="listBtn" title="Notes on this site visit">≡</button>
         <button type="button" class="tbtn sm" id="hintBtn" title="How this works">?</button>
+        <button type="button" class="tbtn sm fs-only" id="fsMenuBtn" title="Μενού" aria-haspopup="true" aria-expanded="false">☰<span class="save-dot saved" id="fsSaveDot"></span></button>
       </div>
+    </div>
+    <div class="fs-menu" id="fsMenu" role="menu">
+      <div class="fs-menu-title" id="fsMenuTitle"></div>
+      <button type="button" role="menuitem" data-fs-tab="general">📝 General notes</button>
+      <button type="button" role="menuitem" data-fs-tab="summary">📋 Summary &amp; export</button>
+      <button type="button" role="menuitem" id="fsVisitsBtn">🗂 Site visits</button>
+      <button type="button" role="menuitem" id="fsFullBtn">⛶ Πλήρης οθόνη</button>
+      <button type="button" role="menuitem" id="fsInstallBtn" style="display:none">⤓ Εγκατάσταση</button>
     </div>
     <div class="tool-palette" id="toolPalette" style="display: none;"></div>
     <div class="pages-menu" id="pagesMenu" style="display: none;">
@@ -660,6 +694,7 @@ textarea#noteText{
       <button type="button" class="btn" id="lightenBtn">⚡ Ελάφρυνση σχεδίου (αργό PDF)</button>
     </div>
     <p class="pdf-hint" id="pdfHint" style="display:none;"><strong>Scroll to move through the pages.</strong> Pinch or +/− to zoom · tap empty space to add a pin · drag the pin dot to move it, drag the label to reposition it · tap either to edit. The ‹ › buttons jump straight to the next page.<br><strong>＋</strong> adds pages: a PDF, an image, or 📷 a photo straight from the camera, which lands as its own sheet with the pen already in your hand.<br><strong>Stamps:</strong> arm ΟΚ and each tap records that member and moves straight on; ΔΕΝ ΟΚ and ΕΛΕΓΧΟΣ drop the same way and open the note sheet for a comment and a photo. Λάθος σφραγίδα; <strong>↶ Αναίρεση</strong> στο μήνυμα που βγαίνει ή στη μπάρα — ο αριθμός επιστρέφει. Ένα άγγιγμα που σταματά το scroll δεν ρίχνει σφραγίδα.<br><strong>Draw:</strong> pen, circle or arrow straight on the sheet — ring an area of a plan, point at a detail. <strong>⧉ Αντίγραφο σελίδας για σκίτσο</strong>: η σελίδα αντιγράφεται αμέσως μετά και σχεδιάζεις στο αντίγραφο — το πρωτότυπο μένει καθαρό.<br><strong>Μετακίνηση:</strong> οι σφραγίδες και τα νούμερα του υπομνήματος θέλουν <strong>παρατεταμένο πάτημα</strong> για να κουνηθούν — έτσι το scrolling δεν τα παρασέρνει. Τα κανονικά callouts σύρονται κατευθείαν.<br><strong>Υπόμνημα:</strong> γράψε μία φορά τι σημαίνει ένας αριθμός και μετά ρίξ\' τον όσες φορές θες πάνω στην κάτοψη — όλα τα «1» δείχνουν στην ίδια περιγραφή, και βγαίνουν ως λίστα στο word και στο zip. Tap σε δικό του νούμερο το αφαιρεί.</p>
+    </div>
     <!-- Paging and zoom float over the sheet instead of taking a row of their
          own: on a tablet that row was a stripe of chrome across the top for
          controls you touch now and then. -->
@@ -1029,12 +1064,13 @@ function showConfirm(message, okLabel, cancelLabel) {
 
 /* ---------- App State ---------- */
 /* Shown in the header so a screenshot always says which build it is. */
-const APP_VERSION = 'v29';
-const MIN_ZOOM = 1, MAX_ZOOM = 8, DPR_CAP = 2, MAX_RENDER_PX = 3600;
-const MAX_LIVE_PAGES = 6;   // pages kept as canvases at once in the scrolling view
+const APP_VERSION = 'v30';
+/* v30: light — sheets render at ~screen sharpness, fewer kept in memory */
+const MIN_ZOOM = 1, MAX_ZOOM = 8, DPR_CAP = 1.25, MAX_RENDER_PX = 2400;
+const MAX_LIVE_PAGES = 3;   // pages kept as canvases at once in the scrolling view
 const COLOR_OPTIONS = ['#E2571C', '#C0392B', '#2E6B8A', '#3C7A46', '#C98A12', '#7A3E9D', '#16232E'];
 const DEFAULT_COLOR = COLOR_OPTIONS[0];
-const MAX_PHOTO_BYTES = 1800000;
+const MAX_PHOTO_BYTES = 600000;   // v30: lighter photos
 const MAX_VIDEO_BYTES_STRICT = 3500000;
 const MAX_VIDEO_BYTES_LOCAL = 30000000;
 
@@ -1527,7 +1563,7 @@ async function lightenCurrentDrawing() {
 }
 
 /* ---------- Image pages (photos, screenshots, JPG/PNG/HEIC…) ---------- */
-const IMAGE_PAGE_MAX_PX = 2600;   // pixels stored per image page
+const IMAGE_PAGE_MAX_PX = 1800;   // pixels stored per image page
 const IMAGE_PAGE_MAX_PT = 1600;   // page size in PDF points
 
 function loadImageFromFile(file) {
@@ -1563,7 +1599,7 @@ async function imageFileToJpeg(file) {
   ctx.fillStyle = '#FFFFFF';
   ctx.fillRect(0, 0, w, h);
   ctx.drawImage(img, 0, 0, w, h);
-  const dataUrl = c.toDataURL('image/jpeg', 0.9);
+  const dataUrl = c.toDataURL('image/jpeg', 0.8);
   return { bytes: base64ToU8(dataUrl.slice(dataUrl.indexOf(',') + 1)), w: w, h: h };
 }
 
@@ -1858,7 +1894,7 @@ async function renderSlot(p) {
     const off = document.createElement('canvas');
     off.width = Math.max(1, Math.floor(viewport.width));
     off.height = Math.max(1, Math.floor(viewport.height));
-    const ctx = off.getContext('2d');
+    const ctx = off.getContext('2d', { alpha: false });
     ctx.fillStyle = '#FFFFFF';
     ctx.fillRect(0, 0, off.width, off.height);
     p.renderTask = page.render({ canvasContext: ctx, viewport: viewport });
@@ -1910,8 +1946,8 @@ async function updateVisiblePages() {
   const token = ++visiblePassToken;
   const wrap = document.getElementById('canvasWrap');
   if (!wrap) return;
-  const from = wrap.scrollTop - wrap.clientHeight;
-  const to = wrap.scrollTop + wrap.clientHeight * 2;
+  const from = wrap.scrollTop - wrap.clientHeight * 0.5;
+  const to = wrap.scrollTop + wrap.clientHeight * 1.5;
   const center = wrap.scrollTop + wrap.clientHeight / 2;
   let near = [];
   const far = [];
@@ -1965,18 +2001,19 @@ const SCROLL_STOP_GUARD_MS = 220;   // a touch this soon after a scroll frame on
 const PINCH_GUARD_MS = 450;         // fingers coming off a pinch are not taps
 const ARMED_TAP_MAX_MS = 450;       // an armed stamp/legend tap must be quick…
 const ARMED_TAP_SLOP_CSS = 6;       // …and steady
+let _scrollRaf = 0;
 function onViewerScroll() {
   lastScrollAt = Date.now();
-  updateCurrentPageFromScroll();
+  if (!_scrollRaf) _scrollRaf = requestAnimationFrame(function () { _scrollRaf = 0; updateCurrentPageFromScroll(); });
   clearTimeout(viewerScrollTimer);
-  viewerScrollTimer = setTimeout(updateVisiblePages, 110);
+  viewerScrollTimer = setTimeout(updateVisiblePages, 140);
 }
 
 function scrollToPage(num, smooth) {
   const p = pageEntry(num);
   const wrap = document.getElementById('canvasWrap');
   if (!p || !wrap) return;
-  const top = Math.max(0, p.block.offsetTop - 4);
+  const top = Math.max(0, p.block.offsetTop - (document.body.classList.contains('fs') ? 54 : 4));
   if (smooth && wrap.scrollTo) wrap.scrollTo({ top: top, behavior: 'smooth' });
   else wrap.scrollTop = top;
   state.currentPage = num;
@@ -3538,8 +3575,8 @@ function compressImageOnce(file, maxDim, quality) {
   });
 }
 async function compressImageFile(file) {
-  let dataUrl = await compressImageOnce(file, 1600, 0.72);
-  if (estimateBase64Bytes(dataUrl) > MAX_PHOTO_BYTES) dataUrl = await compressImageOnce(file, 1200, 0.55);
+  let dataUrl = await compressImageOnce(file, 1280, 0.62);
+  if (estimateBase64Bytes(dataUrl) > MAX_PHOTO_BYTES) dataUrl = await compressImageOnce(file, 1100, 0.5);
   if (estimateBase64Bytes(dataUrl) > MAX_PHOTO_BYTES) dataUrl = await compressImageOnce(file, 900, 0.45);
   return dataUrl;
 }
@@ -5731,6 +5768,8 @@ function copySummaryText() {
 /* ---------- Tabs ---------- */
 function setTab(tab) {
   state.activeTab = tab;
+  document.body.classList.toggle('fs', tab === 'drawings');
+  closeFsMenu();
   Array.prototype.forEach.call(document.querySelectorAll('.tab-btn'), function (b) {
     b.classList.toggle('active', b.dataset.tab === tab);
   });
@@ -5740,6 +5779,55 @@ function setTab(tab) {
   document.getElementById('generalFab').style.display = (tab === 'general') ? 'block' : 'none';
   if (tab === 'summary') renderSummary();
   if (tab === 'drawings' && state.pdfDoc) setTimeout(function () { layoutPages(); updateVisiblePages(); }, 30);
+}
+
+/* ---------- v30: full screen drawing ---------- */
+function closeFsMenu() {
+  const m = document.getElementById('fsMenu'), b = document.getElementById('fsMenuBtn');
+  if (m) m.classList.remove('open'); if (b) b.setAttribute('aria-expanded', 'false');
+}
+let _fsAuto = true;   // enter real full screen on the first tap; not again once the user leaves it
+function enterFullScreen() {
+  const d = document.documentElement;
+  if (document.fullscreenElement || !d.requestFullscreen) return;
+  try { const r = d.requestFullscreen({ navigationUI: 'hide' }); if (r && r.catch) r.catch(function () {}); } catch (e) {}
+}
+function setupFullScreen() {
+  const menu = document.getElementById('fsMenu'), btn = document.getElementById('fsMenuBtn');
+  btn.addEventListener('click', function (e) {
+    e.stopPropagation();
+    const open = !menu.classList.contains('open');
+    menu.classList.toggle('open', open); btn.setAttribute('aria-expanded', String(open));
+    if (open) {
+      document.getElementById('fsMenuTitle').textContent = (document.getElementById('projectNameDisplay').textContent || 'Site visit') + ' · ' + APP_VERSION;
+      document.getElementById('fsFullBtn').textContent = document.fullscreenElement ? '⤡ Έξοδος από πλήρη οθόνη' : '⛶ Πλήρης οθόνη';
+      document.getElementById('fsFullBtn').style.display = document.documentElement.requestFullscreen ? '' : 'none';
+      document.getElementById('fsInstallBtn').style.display = document.getElementById('installBtn').style.display === 'none' ? 'none' : '';
+    }
+  });
+  Array.prototype.forEach.call(menu.querySelectorAll('[data-fs-tab]'), function (b) {
+    b.addEventListener('click', function () { closeFsMenu(); setTab(b.dataset.fsTab); });
+  });
+  document.getElementById('fsVisitsBtn').addEventListener('click', function () { closeFsMenu(); document.getElementById('menuBtn').click(); });
+  document.getElementById('fsInstallBtn').addEventListener('click', function () { closeFsMenu(); document.getElementById('installBtn').click(); });
+  document.getElementById('fsFullBtn').addEventListener('click', function () {
+    closeFsMenu();
+    if (document.fullscreenElement) { _fsAuto = false; document.exitFullscreen && document.exitFullscreen().catch(function () {}); }
+    else { _fsAuto = true; enterFullScreen(); }
+  });
+  document.addEventListener('click', function (e) { if (!e.target.closest('#fsMenu, #fsMenuBtn')) closeFsMenu(); });
+  document.addEventListener('fullscreenchange', function () { if (!document.fullscreenElement) _fsAuto = false; });
+  // the first tap on the sheet takes the whole screen (status and navigation bars too)
+  const wrap = document.getElementById('canvasWrap');
+  wrap.addEventListener('pointerup', function () {
+    if (_fsAuto && state.activeTab === 'drawings' && !document.fullscreenElement) { _fsAuto = false; enterFullScreen(); }
+  });
+  // mirror the save status on the ☰ button
+  const dot = document.getElementById('saveDot'), mine = document.getElementById('fsSaveDot');
+  if (dot && mine && window.MutationObserver) {
+    const sync = function () { mine.className = dot.className; };
+    sync(); new MutationObserver(sync).observe(dot, { attributes: true, attributeFilter: ['class'] });
+  }
 }
 
 /* ---------- Project menu ---------- */
@@ -6082,6 +6170,7 @@ async function init() {
   const reloadBtn = document.getElementById('reloadBtn');
   if (reloadBtn) reloadBtn.addEventListener('click', function () { window.location.reload(); });
 
+  setupFullScreen();
   window.addEventListener('resize', function () {
     clearTimeout(resizeTimer);
     resizeTimer = setTimeout(function () { if (state.pdfDoc) { layoutPages(); updateVisiblePages(); } }, 150);
