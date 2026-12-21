@@ -631,6 +631,7 @@ body.fs .list-drawer{max-height:42vh;overflow:auto;padding:8px 10px;background:v
 body.fs .fs-menu.open{display:flex;flex-direction:column;align-self:flex-end;min-width:220px;background:#fff;border-radius:12px;padding:6px;box-shadow:0 6px 22px rgba(0,0,0,.22);}
 .fs-menu-title{font-size:12px;color:var(--ink-soft);padding:6px 10px 8px;border-bottom:1px solid var(--line);margin-bottom:4px;font-family:var(--mono);}
 .fs-menu button{all:unset;cursor:pointer;padding:11px 10px;border-radius:8px;font-size:15px;color:var(--ink);font-family:var(--sans);}
+.fs-menu button.fs-new{color:var(--blue);font-weight:700;}
 .fs-menu button:hover,.fs-menu button:focus-visible{background:var(--blue-soft);}
 .page-slot{contain:layout paint;}
 </style>
@@ -639,7 +640,7 @@ body.fs .fs-menu.open{display:flex;flex-direction:column;align-self:flex-end;min
 <div id="app">
   <header>
     <div class="header-left">
-      <span class="app-eyebrow">Site Inspector <b id="appVersion">v31</b></span>
+      <span class="app-eyebrow">Site Inspector <b id="appVersion">v32</b></span>
       <span id="projectNameDisplay">Site Visit</span>
     </div>
     <div class="header-right">
@@ -677,9 +678,10 @@ body.fs .fs-menu.open{display:flex;flex-direction:column;align-self:flex-end;min
     </div>
     <div class="fs-menu" id="fsMenu" role="menu">
       <div class="fs-menu-title" id="fsMenuTitle"></div>
+      <button type="button" role="menuitem" id="fsNewBtn" class="fs-new">＋ Νέα επίσκεψη</button>
       <button type="button" role="menuitem" data-fs-tab="general">📝 General notes</button>
       <button type="button" role="menuitem" data-fs-tab="summary">📋 Summary &amp; export</button>
-      <button type="button" role="menuitem" id="fsVisitsBtn">🗂 Site visits</button>
+      <button type="button" role="menuitem" id="fsVisitsBtn">🗂 Επισκέψεις (άνοιγμα / αλλαγή)</button>
       <button type="button" role="menuitem" id="fsFullBtn">⛶ Πλήρης οθόνη</button>
       <button type="button" role="menuitem" id="fsInstallBtn" style="display:none">⤓ Εγκατάσταση</button>
     </div>
@@ -1064,7 +1066,7 @@ function showConfirm(message, okLabel, cancelLabel) {
 
 /* ---------- App State ---------- */
 /* Shown in the header so a screenshot always says which build it is. */
-const APP_VERSION = 'v31';
+const APP_VERSION = 'v32';
 /* v30: light — sheets render at ~screen sharpness, fewer kept in memory */
 const MIN_ZOOM = 1, MAX_ZOOM = 8, DPR_CAP = 1.25, MAX_RENDER_PX = 2400;
 const MAX_LIVE_PAGES = 3;   // pages kept as canvases at once in the scrolling view
@@ -5970,6 +5972,7 @@ function setupFullScreen() {
   Array.prototype.forEach.call(menu.querySelectorAll('[data-fs-tab]'), function (b) {
     b.addEventListener('click', function () { closeFsMenu(); setTab(b.dataset.fsTab); });
   });
+  document.getElementById('fsNewBtn').addEventListener('click', function () { closeFsMenu(); openRenameModal(true); });
   document.getElementById('fsVisitsBtn').addEventListener('click', function () { closeFsMenu(); document.getElementById('menuBtn').click(); });
   document.getElementById('fsInstallBtn').addEventListener('click', function () { closeFsMenu(); document.getElementById('installBtn').click(); });
   document.getElementById('fsFullBtn').addEventListener('click', function () {
